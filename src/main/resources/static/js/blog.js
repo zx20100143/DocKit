@@ -132,7 +132,7 @@ $(function () {
                         saveBlog(true);
                     });
                 } else {
-                    layer.msg(res.message);
+                    layer.msg($res.message);
                 }
             },
             error : function (XMLHttpRequest, textStatus, errorThrown) {

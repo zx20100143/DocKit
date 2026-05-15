@@ -220,8 +220,8 @@ DocKit 是一款针对IT团队开发的简单好用的文档管理系统。
 <script>
 // CSRF setup for Spring Security - must be before blog.js
 var csrf = $("meta[name='_csrf']").attr("content");
-var csrfHeader = $("meta[name='_csrf_header']").attr("content");
-$.ajaxSetup({beforeSend: function(xhr){ xhr.setRequestHeader(csrfHeader, csrf); }});
+var csrfHeader = $("meta[name='_csrf_header']").attr("content") || 'X-XSRF-TOKEN';
+$.ajaxSetup({ headers: { [csrfHeader]: csrf } });
 window.vueApp = new Vue({el: '#attachList', data: {lists: []}, delimiters: ['${', '}']});
 </script>
 <script th:src="@{/static/js/blog.js}"></script>
