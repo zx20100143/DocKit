@@ -1,5 +1,12 @@
 (function () {
     $("[data-toggle='tooltip']").tooltip();
+    // 全局CSRF配置：从XSRF-TOKEN cookie中读取token，自动添加到所有AJAX请求头
+    var csrfToken = document.cookie.replace(/(?:(?:^|.*;\s*)XSRF-TOKEN\s*=\s*([^;]*).*$)|^.*$/, '$1');
+    if (csrfToken) {
+        $.ajaxSetup({
+            headers: { 'X-XSRF-TOKEN': decodeURIComponent(csrfToken) }
+        });
+    }
 })();
 
 function showError($msg,$id) {

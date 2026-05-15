@@ -29,8 +29,8 @@ public class TeamServiceImpl extends ServiceImpl<TeamMapper, Team> implements Te
     public Team createTeam(Long memberId, String teamName, String description) {
         Team team = new Team();
         team.setTeamName(teamName);
-        // Go md_teams 无 description 字段，忽略
         team.setOwnerId(memberId);
+        team.setCreateTime(java.time.LocalDateTime.now());
         this.save(team);
         // 创建者加入
         TeamMember tm = new TeamMember();
@@ -80,7 +80,7 @@ public class TeamServiceImpl extends ServiceImpl<TeamMapper, Team> implements Te
         TeamBook tb = new TeamBook();
         tb.setTeamId(teamId);
         tb.setBookId(bookId);
-        // Go md_team_relationship 无 role_id 字段
+        tb.setCreateTime(java.time.LocalDateTime.now());
         teamBookMapper.insert(tb);
     }
 
@@ -121,6 +121,40 @@ public class TeamServiceImpl extends ServiceImpl<TeamMapper, Team> implements Te
             team.setBookCount((int) bc);
         }
         return teams;
+    }
+
+    @Override
+    public List<TeamBook> getTeamBooks(Long teamId) {
+        int tid = teamId.intValue();
+        return teamBookMapper.selectList(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<TeamBook>()
+                        .eq("team_id", tid));
+    }
+
+    @Override
+    public List<TeamBook> getBookTeams(Long bookId) {
+        int bid = bookId.intValue();
+        return teamBookMapper.selectList(
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<TeamBook>()
+                        .eq("book_id", bid));
+    }
+
+    @Override
+    public List<Team> findTeamsNotInBook(Long bookId, String keyword, int limit) {
+        List<TeamBook> joined = teamBookMapper.selectList(
+                new LambdaQueryWrapper<TeamBook>().eq(TeamBook::getBookId, bookId));
+        List<Integer> joinedIds = joined.stream()
+                .map(tb -> tb.getTeamId() == null ? null : tb.getTeamId().intValue())
+                .filter(id -> id != null).toList();
+
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Team> qw =
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Team>()
+                        .like(keyword != null && !keyword.isEmpty(), "team_name", keyword)
+                        .last("LIMIT " + limit);
+        if (!joinedIds.isEmpty()) {
+            qw.notIn("team_id", joinedIds);
+        }
+        return this.list(qw);
     }
 
     private void checkOwner(Long memberId, Long teamId) {

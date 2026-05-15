@@ -5,7 +5,9 @@
     <title>团队项目管理 - DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/select2/4.0.5/css/select2.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>.table > tbody > tr > td { vertical-align: middle; }</style>
 </head>
 <body>
 <div class="manual-reader">
@@ -30,21 +32,117 @@
                             <th>项目名称</th>
                             <th>项目作者</th>
                             <th>加入时间</th>
-                            <th>操作</th>
+                            <th width="80px">操作</th>
                         </tr>
                         </thead>
                         <tbody>
-                        <tr><td colspan="4" class="text-center">暂无数据</td></tr>
+                        <tr th:if="${#lists.isEmpty(books)}">
+                            <td colspan="4" class="text-center">暂无数据</td>
+                        </tr>
+                        <tr th:each="b : ${books}" th:data-book-id="${b.bookId}">
+                            <td><a th:href="@{/books/{id}(id=${b.identify})}" target="_blank" th:text="${b.bookName}"></a></td>
+                            <td th:text="${b.memberAccount}"></td>
+                            <td th:text="${#temporals.format(b.createTime, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                            <td>
+                                <button type="button" class="btn btn-danger btn-sm btn-remove-book"
+                                        th:data-id="${b.bookId}">删除</button>
+                            </td>
+                        </tr>
                         </tbody>
                     </table>
-                    <nav class="pagination-container"></nav>
                 </div>
             </div>
         </div>
     </div>
     <div th:replace="~{fragments/footer :: footer}"></div>
 </div>
+
+<!-- 添加项目弹窗 -->
+<div class="modal fade" id="addBookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document" style="width:450px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">加入项目</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="col-sm-3 control-label">项目名称</label>
+                    <div class="col-sm-9">
+                        <select class="form-control" id="bookSelect" style="width:100%"></select>
+                    </div>
+                </div>
+                <div class="clearfix"></div>
+                <div id="addBookError" class="text-danger" style="display:none;margin-top:8px"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnAddBook">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/select2.full.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/i18n/zh-CN.js}"></script>
+<script th:src="@{/static/js/main.js}"></script>
+<script th:inline="javascript">
+    var teamId = /*[[${team?.teamId}]]*/ 0;
+
+    $("#addBookModal").on("show.bs.modal", function () {
+        $("#bookSelect").empty().select2({
+            language: "zh-CN",
+            minimumInputLength: 0,
+            width: "100%",
+            placeholder: "输入项目名称搜索",
+            ajax: {
+                url: '/manager/team/' + teamId + '/books/search',
+                dataType: 'json',
+                delay: 250,
+                data: function (p) { return { q: p.term || '' }; },
+                processResults: function (data) {
+                    return { results: data.data ? data.data.results : [] };
+                }
+            }
+        });
+        $("#addBookError").hide();
+    });
+
+    $("#btnAddBook").click(function () {
+        var bookId = $("#bookSelect").val();
+        if (!bookId) { $("#addBookError").text("请选择项目").show(); return; }
+        var $btn = $(this).prop("disabled", true).text("处理中...");
+        $.ajax({
+            url: '/manager/team/' + teamId + '/books/add',
+            type: 'POST',
+            data: { bookId: bookId },
+            dataType: 'json',
+            success: function (res) {
+                if (res.errcode === 0) { location.reload(); }
+                else { $("#addBookError").text(res.message || "操作失败").show(); }
+            },
+            error: function () { $("#addBookError").text("系统错误").show(); },
+            complete: function () { $btn.prop("disabled", false).text("保存"); }
+        });
+    });
+
+    $(document).on("click", ".btn-remove-book", function () {
+        var bookId = $(this).data("id");
+        var $row = $(this).closest("tr");
+        if (!confirm("确认移除该项目?")) return;
+        $.ajax({
+            url: '/manager/team/' + teamId + '/books/remove',
+            type: 'POST',
+            data: { bookId: bookId },
+            dataType: 'json',
+            success: function (r) {
+                if (r.errcode === 0) { $row.remove(); }
+                else { alert(r.message || "操作失败"); }
+            }
+        });
+    });
+</script>
 </body>
 </html>

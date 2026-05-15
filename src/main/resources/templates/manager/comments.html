@@ -42,7 +42,7 @@
                             <td th:text="${#strings.abbreviate(c.content, 80)}"></td>
                             <td th:text="${c.author}"></td>
                             <td th:text="${c.ipAddress}"></td>
-                            <td th:text="${c.commentDate}"></td>
+                            <td th:text="${#temporals.format(c.commentDate, 'yyyy-MM-dd HH:mm:ss')}"></td>
                             <td>
                                 <button class="btn btn-danger btn-xs delete-btn"
                                         th:data-id="${c.commentId}">

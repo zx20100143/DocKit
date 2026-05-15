@@ -5,8 +5,10 @@
     <title>团队成员管理 - DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/select2/4.0.5/css/select2.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
-    <style>.table > tbody > tr > td { vertical-align: middle; }</style>
+    <style>.table > tbody > tr > td { vertical-align: middle; }
+    .member-avatar { width:34px; height:34px; border-radius:50%; margin-right:6px; vertical-align:middle; }</style>
 </head>
 <body>
 <div class="manual-reader">
@@ -26,45 +28,131 @@
                 </div>
                 <div class="box-body">
                     <div th:if="${#lists.isEmpty(members)}" class="text-center">暂无数据</div>
-                    <div th:if="${not #lists.isEmpty(members)}">
-                        <table class="table">
-                            <thead>
-                            <tr>
-                                <th>用户名</th>
-                                <th>角色</th>
-                                <th width="80px">操作</th>
-                            </tr>
-                            </thead>
-                            <tbody>
-                            <tr th:each="m : ${members}">
-                                <td th:text="${m.memberId}"></td>
-                                <td th:text="${m.roleId == 0 ? '管理员' : m.roleId == 1 ? '编辑者' : '观察者'}"></td>
-                                <td>
-                                    <button type="button" class="btn btn-danger btn-sm btn-remove-member"
-                                            th:data-id="${m.memberId}" th:data-team="${team?.teamId}">删除</button>
-                                </td>
-                            </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                    <nav class="pagination-container"></nav>
+                    <table class="table" th:if="${not #lists.isEmpty(members)}">
+                        <thead>
+                        <tr>
+                            <th width="80">头像</th>
+                            <th width="120">用户名</th>
+                            <th width="120">真实姓名</th>
+                            <th width="150">角色</th>
+                            <th width="80px">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="m : ${members}">
+                            <td><img th:src="@{${m.avatar}}" class="member-avatar" onerror="this.src='/static/images/headimgurl.jpg'"/></td>
+                            <td th:text="${m.account}"></td>
+                            <td th:text="${m.realName != null && !m.realName.isEmpty() ? m.realName : '-'}"></td>
+                            <td th:text="${m.roleId == 0 ? '管理员' : m.roleId == 1 ? '编辑者' : '观察者'}"></td>
+                            <td>
+                                <button type="button" class="btn btn-danger btn-sm btn-remove-member"
+                                        th:data-id="${m.memberId}">删除</button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
     <div th:replace="~{fragments/footer :: footer}"></div>
 </div>
+
+<!-- 添加成员弹窗 -->
+<div class="modal fade" id="addMemberModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document" style="width:400px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">添加成员</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="col-sm-2 control-label">用户名</label>
+                    <div class="col-sm-10">
+                        <select class="form-control" id="memberSelect" style="width:100%"></select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="col-sm-2 control-label">角色</label>
+                    <div class="col-sm-10">
+                        <select id="memberRole" class="form-control">
+                            <option value="0">管理员</option>
+                            <option value="1" selected>编辑者</option>
+                            <option value="2">观察者</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="clearfix"></div>
+                <div id="addMemberError" class="text-danger" style="display:none;margin-top:8px"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnAddMember">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/select2.full.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/i18n/zh-CN.js}"></script>
 <script th:src="@{/static/js/main.js}"></script>
-<script>
-    $(".btn-remove-member").click(function() {
+<script th:inline="javascript">
+    var teamId = /*[[${team?.teamId}]]*/ 0;
+
+    $("#addMemberModal").on("show.bs.modal", function () {
+        $("#memberSelect").empty().select2({
+            language: "zh-CN",
+            minimumInputLength: 0,
+            maximumSelectionLength: 1,
+            width: "100%",
+            placeholder: "输入用户名搜索",
+            ajax: {
+                url: '/manager/team/' + teamId + '/members/search',
+                dataType: 'json',
+                delay: 250,
+                data: function (p) { return { q: p.term || '' }; },
+                processResults: function (data) {
+                    return { results: data.data ? data.data.results : [] };
+                }
+            }
+        });
+        $("#addMemberError").hide();
+    });
+
+    $("#btnAddMember").click(function () {
+        var memberId = $("#memberSelect").val();
+        if (!memberId) { $("#addMemberError").text("请选择用户").show(); return; }
+        var roleId = $("#memberRole").val();
+        var $btn = $(this).prop("disabled", true).text("处理中...");
+        $.ajax({
+            url: '/manager/team/' + teamId + '/members/add',
+            type: 'POST',
+            data: { memberId: memberId, roleId: roleId },
+            dataType: 'json',
+            success: function (res) {
+                if (res.errcode === 0) { location.reload(); }
+                else { $("#addMemberError").text(res.message || "操作失败").show(); }
+            },
+            error: function () { $("#addMemberError").text("系统错误").show(); },
+            complete: function () { $btn.prop("disabled", false).text("保存"); }
+        });
+    });
+
+    $(".btn-remove-member").click(function () {
         var memberId = $(this).data("id");
-        var teamId = $(this).data("team");
         if (!confirm("确认移除该成员?")) return;
-        $.post("/manager/team/" + teamId + "/members/remove", {memberId: memberId}, function(r) {
-            if (r.errcode === 0) { location.reload(); }
-            else { showError(r.message || "操作失败"); }
+        $.ajax({
+            url: '/manager/team/' + teamId + '/members/remove',
+            type: 'POST',
+            data: { memberId: memberId },
+            dataType: 'json',
+            success: function (r) {
+                if (r.errcode === 0) { location.reload(); }
+                else { alert(r.message || "操作失败"); }
+            }
         });
     });
 </script>

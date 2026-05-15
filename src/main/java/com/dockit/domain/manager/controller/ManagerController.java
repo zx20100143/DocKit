@@ -17,6 +17,8 @@ import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.member.service.MemberService;
 import com.dockit.domain.system.service.OptionService;
 import com.dockit.domain.team.entity.Team;
+import com.dockit.domain.team.entity.TeamBook;
+import com.dockit.domain.team.entity.TeamMember;
 import com.dockit.domain.team.service.TeamService;
 import com.dockit.domain.comment.entity.Comment;
 import com.dockit.domain.comment.service.CommentService;
@@ -28,6 +30,8 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -260,17 +264,143 @@ public class ManagerController {
     @GetMapping("/team/{id}/members")
     public String teamMemberList(@PathVariable Long id, Model model) {
         Team team = teamService.getById(id);
+        List<TeamMember> tms = teamService.getTeamMembers(id);
+        // 填充用户信息
+        List<Map<String, Object>> memberVOs = tms.stream().map(tm -> {
+            Map<String, Object> m = new HashMap<>();
+            Member member = memberService.getById(tm.getMemberId());
+            m.put("teamMemberId", tm.getId());
+            m.put("memberId", tm.getMemberId());
+            m.put("roleId", tm.getRoleId());
+            m.put("account", member != null ? member.getAccount() : tm.getMemberId().toString());
+            m.put("realName", member != null ? member.getRealName() : "");
+            m.put("avatar", member != null ? member.getAvatar() : "/static/images/headimgurl.jpg");
+            return m;
+        }).toList();
         model.addAttribute("team", team);
-        model.addAttribute("members", teamService.getTeamMembers(id));
+        model.addAttribute("members", memberVOs);
         model.addAttribute("managerPage", "team");
         return "manager/team_member_list";
     }
 
+    @PostMapping("/team/{id}/members/add")
+    @ResponseBody
+    public R<Void> teamMemberAdd(@PathVariable Long id,
+                                  @RequestParam Long memberId,
+                                  @RequestParam(defaultValue = "1") Integer roleId,
+                                  @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        Member target = memberService.getById(memberId);
+        if (target == null) return R.fail("用户不存在");
+        teamService.addTeamMember(userDetails.getMember().getId(), id, memberId, roleId);
+        return R.ok();
+    }
+
+    @PostMapping("/team/{id}/members/remove")
+    @ResponseBody
+    public R<Void> teamMemberRemove(@PathVariable Long id,
+                                     @RequestParam Long memberId,
+                                     @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        teamService.removeTeamMember(userDetails.getMember().getId(), id, memberId);
+        return R.ok();
+    }
+
     @GetMapping("/team/{id}/books")
     public String teamBookList(@PathVariable Long id, Model model) {
-        model.addAttribute("team", teamService.getById(id));
+        Team team = teamService.getById(id);
+        List<TeamBook> teamBooks = teamService.getTeamBooks(id);
+        // 填充知识库信息
+        List<Map<String, Object>> bookVOs = new ArrayList<>();
+        for (TeamBook tb : teamBooks) {
+            Book book = bookService.getById(tb.getBookId());
+            if (book == null) continue;
+            Map<String, Object> m = new HashMap<>();
+            m.put("teamRelationshipId", tb.getId());
+            m.put("bookId", tb.getBookId());
+            m.put("bookName", book.getBookName());
+            m.put("identify", book.getIdentify());
+            m.put("createTime", tb.getCreateTime());
+            // 作者
+            Member owner = memberService.getById(book.getMemberId());
+            m.put("memberAccount", owner != null ? owner.getAccount() : "");
+            bookVOs.add(m);
+        }
+        model.addAttribute("team", team);
+        model.addAttribute("books", bookVOs);
         model.addAttribute("managerPage", "team");
         return "manager/team_book_list";
+    }
+
+    @PostMapping("/team/{id}/books/add")
+    @ResponseBody
+    public R<Void> teamBookAdd(@PathVariable Long id,
+                                @RequestParam Long bookId,
+                                @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        teamService.addTeamBook(userDetails.getMember().getId(), id, bookId, 1);
+        return R.ok();
+    }
+
+    @PostMapping("/team/{id}/books/remove")
+    @ResponseBody
+    public R<Void> teamBookRemove(@PathVariable Long id,
+                                   @RequestParam Long bookId,
+                                   @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        teamService.removeTeamBook(userDetails.getMember().getId(), id, bookId);
+        return R.ok();
+    }
+
+    /** 搜索未加入该团队的用户（供Select2） */
+    @GetMapping("/team/{id}/members/search")
+    @ResponseBody
+    public R<Map<String, Object>> teamMemberSearch(@PathVariable Long id,
+                                                    @RequestParam(defaultValue = "") String q) {
+        // 已在团队中的 memberId
+        List<TeamMember> existing = teamService.getTeamMembers(id);
+        List<Long> existingIds = existing.stream().map(TeamMember::getMemberId).toList();
+
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Member> qw =
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Member>()
+                        .like(!q.isEmpty(), "account", q)
+                        .last("LIMIT 20");
+        if (!existingIds.isEmpty()) {
+            qw.notIn("member_id", existingIds);
+        }
+        List<Member> members = memberService.list(qw);
+        List<Map<String, Object>> results = members.stream().map(m -> {
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", m.getId());
+            item.put("text", m.getAccount() + (m.getRealName() != null && !m.getRealName().isEmpty() ? " (" + m.getRealName() + ")" : ""));
+            return item;
+        }).toList();
+        Map<String, Object> data = new HashMap<>();
+        data.put("results", results);
+        return R.ok(data);
+    }
+
+    /** 搜索未加入该团队的知识库（供Select2） */
+    @GetMapping("/team/{id}/books/search")
+    @ResponseBody
+    public R<Map<String, Object>> teamBookSearch(@PathVariable Long id,
+                                                  @RequestParam(defaultValue = "") String q) {
+        List<TeamBook> existing = teamService.getTeamBooks(id);
+        List<Long> existingBookIds = existing.stream().map(TeamBook::getBookId).toList();
+
+        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Book> qw =
+                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Book>()
+                        .like(!q.isEmpty(), "book_name", q)
+                        .last("LIMIT 20");
+        if (!existingBookIds.isEmpty()) {
+            qw.notIn("book_id", existingBookIds);
+        }
+        List<Book> books = bookService.list(qw);
+        List<Map<String, Object>> results = books.stream().map(b -> {
+            Map<String, Object> item = new HashMap<>();
+            item.put("id", b.getId());
+            item.put("text", b.getBookName());
+            return item;
+        }).toList();
+        Map<String, Object> data = new HashMap<>();
+        data.put("results", results);
+        return R.ok(data);
     }
 
     @GetMapping("/itemsets")

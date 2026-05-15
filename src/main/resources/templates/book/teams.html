@@ -5,6 +5,7 @@
     <title th:text="${book.bookName + ' - 团队 - Powered by DocKit'}">团队</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/select2/4.0.5/css/select2.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
     <style>.table > tbody > tr > td { vertical-align: middle; }</style>
 </head>
@@ -32,15 +33,137 @@
                     </div>
                 </div>
                 <div class="box-body">
-                    <div class="text-center">暂无数据</div>
-                    <nav class="pagination-container"></nav>
+                    <div id="noDataTip" th:style="${#lists.isEmpty(teamList)} ? '' : 'display:none'" class="text-center">暂无数据</div>
+                    <table class="table" id="teamTable" th:style="${#lists.isEmpty(teamList)} ? 'display:none' : ''">
+                        <thead>
+                        <tr>
+                            <th>团队名称</th>
+                            <th width="100">成员数量</th>
+                            <th width="180">加入时间</th>
+                            <th align="center" width="120px" th:if="${role == 0}">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody id="teamTbody">
+                        <tr th:each="item : ${teamList}" th:data-id="${item.teamId}">
+                            <td th:text="${item.teamName}"></td>
+                            <td th:text="${item.memberCount}"></td>
+                            <td th:text="${#temporals.format(item.createTime, 'yyyy-MM-dd HH:mm:ss')}"></td>
+                            <td th:if="${role == 0}">
+                                <button type="button" class="btn btn-danger btn-sm btn-del-team"
+                                        th:data-id="${item.teamId}">移除</button>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
                 </div>
             </div>
         </div>
     </div>
     <div th:replace="~{fragments/footer :: footer}"></div>
 </div>
+
+<!-- 添加团队弹窗 -->
+<div class="modal fade" id="addTeamModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">添加团队</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>团队名称 <span class="error-message">*</span></label>
+                    <select id="teamSelect" class="form-control" style="width:100%"></select>
+                </div>
+                <div id="addTeamError" class="text-danger" style="display:none"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnAddTeam">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/select2.full.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/i18n/zh-CN.js}"></script>
+<script th:src="@{/static/js/main.js}"></script>
+<script th:inline="javascript">
+    var identify = /*[[${book.identify}]]*/ '';
+    var csrfToken = document.cookie.replace(/(?:(?:^|.*;\s*)XSRF-TOKEN\s*=\s*([^;]*).*$)|^.*$/, '$1');
+
+    $("#addTeamModal").on("show.bs.modal", function () {
+        $("#teamSelect").empty().select2({
+            language: "zh-CN",
+            minimumInputLength: 0,
+            width: "100%",
+            placeholder: "输入团队名称搜索",
+            ajax: {
+                url: '/books/' + identify + '/teams/search',
+                dataType: 'json',
+                delay: 250,
+                data: function (params) { return { q: params.term || '' }; },
+                processResults: function (data) {
+                    return { results: (data.data && data.data.results) ? data.data.results : [] };
+                }
+            }
+        });
+        $("#addTeamError").hide();
+    });
+
+    $("#btnAddTeam").click(function () {
+        var teamId = $("#teamSelect").val();
+        if (!teamId) { $("#addTeamError").text("请选择团队").show(); return; }
+        var $btn = $(this).prop("disabled", true).text("处理中...");
+        $.ajax({
+            url: '/books/' + identify + '/teams/add',
+            type: 'POST',
+            data: { teamId: teamId },
+            headers: { 'X-XSRF-TOKEN': csrfToken },
+            dataType: 'json',
+            success: function (res) {
+                if (res.errcode === 0) {
+                    var d = res.data;
+                    $("#noDataTip").hide();
+                    $("#teamTable").show();
+                    var dt = d.createTime ? new Date(d.createTime).toLocaleString('zh-CN') : '';
+                    var row = '<tr data-id="' + d.teamId + '"><td>' + d.teamName + '</td><td>' + d.memberCount +
+                        '</td><td>' + dt + '</td><td><button type="button" class="btn btn-danger btn-sm btn-del-team" data-id="' +
+                        d.teamId + '">移除</button></td></tr>';
+                    $("#teamTbody").prepend(row);
+                    $("#addTeamModal").modal("hide");
+                } else {
+                    $("#addTeamError").text(res.message || "操作失败").show();
+                }
+            },
+            error: function () { $("#addTeamError").text("系统错误").show(); },
+            complete: function () { $btn.prop("disabled", false).text("保存"); }
+        });
+    });
+
+    $(document).on("click", ".btn-del-team", function () {
+        if (!confirm("确认从知识库移除该团队？")) return;
+        var teamId = $(this).data("id");
+        var $row = $(this).closest("tr");
+        $.ajax({
+            url: '/books/' + identify + '/teams/delete',
+            type: 'POST',
+            data: { teamId: teamId },
+            headers: { 'X-XSRF-TOKEN': csrfToken },
+            dataType: 'json',
+            success: function (res) {
+                if (res.errcode === 0) {
+                    $row.remove();
+                    if ($("#teamTbody tr").length === 0) {
+                        $("#teamTable").hide();
+                        $("#noDataTip").show();
+                    }
+                } else { alert(res.message || "操作失败"); }
+            }
+        });
+    });
+</script>
 </body>
 </html>

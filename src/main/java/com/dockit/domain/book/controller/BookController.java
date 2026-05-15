@@ -7,6 +7,9 @@ import com.dockit.domain.book.entity.BookMember;
 import com.dockit.domain.book.service.BookService;
 import com.dockit.domain.itemset.entity.Itemset;
 import com.dockit.domain.itemset.service.ItemsetService;
+import com.dockit.domain.team.entity.Team;
+import com.dockit.domain.team.entity.TeamBook;
+import com.dockit.domain.team.service.TeamService;
 import com.dockit.infra.storage.FileStorageService;
 import com.dockit.security.DocKitUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -18,7 +21,9 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * 知识库管理控制器 - 对应 Go BookController
@@ -31,6 +36,7 @@ public class BookController {
     private final BookService bookService;
     private final FileStorageService fileStorageService;
     private final ItemsetService itemsetService;
+    private final TeamService teamService;
 
     /** GET /book/list - 知识库列表（公开） */
     @GetMapping("/book/list")
@@ -181,9 +187,76 @@ public class BookController {
         Book book = bookService.getByIdentify(identify);
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role > 1) return "redirect:/error/403";
+        List<TeamBook> teamBooks = teamService.getBookTeams(book.getBookId().longValue());
+        // 填充团队信息
+        List<Map<String, Object>> teamList = teamBooks.stream().map(tb -> {
+            Map<String, Object> m = new HashMap<>();
+            Team t = teamService.getById(tb.getTeamId());
+            m.put("teamRelationshipId", tb.getId());
+            m.put("teamId", tb.getTeamId());
+            m.put("teamName", t != null ? t.getTeamName() : "");
+            m.put("memberCount", t != null ? teamService.getTeamMembers(t.getId()).size() : 0);
+            m.put("createTime", tb.getCreateTime());
+            return m;
+        }).toList();
         model.addAttribute("book", book);
         model.addAttribute("role", role);
+        model.addAttribute("teamList", teamList);
         return "book/teams";
+    }
+
+    /** GET /books/{identify}/teams/search - 搜索可添加的团队（AJAX select2） */
+    @GetMapping("/books/{identify}/teams/search")
+    @ResponseBody
+    public R<Map<String, Object>> teamSearch(@PathVariable String identify,
+                                              @RequestParam(defaultValue = "") String q) {
+        Book book = bookService.getByIdentify(identify);
+        List<Team> teams = teamService.findTeamsNotInBook(book.getBookId().longValue(), q, 10);
+        List<Map<String, Object>> results = teams.stream().map(t -> {
+            Map<String, Object> r = new HashMap<>();
+            r.put("id", t.getId());
+            r.put("text", t.getTeamName());
+            return r;
+        }).toList();
+        Map<String, Object> data = new HashMap<>();
+        data.put("results", results);
+        return R.ok(data);
+    }
+
+    /** POST /books/{identify}/teams/add - 添加团队到知识库 */
+    @PostMapping("/books/{identify}/teams/add")
+    @ResponseBody
+    public R<Map<String, Object>> teamAdd(@PathVariable String identify,
+                                          @RequestParam Long teamId,
+                                          @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        Book book = bookService.getByIdentify(identify);
+        Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
+        if (role == null || role != 0) return R.fail("无权限");
+        teamService.addTeamBook(userDetails.getMember().getId(), teamId, book.getBookId().longValue(), 1);
+        // 返回新关联信息
+        List<TeamBook> bts = teamService.getBookTeams(book.getBookId().longValue());
+        TeamBook newTb = bts.stream().filter(tb -> tb.getTeamId().equals(teamId)).findFirst().orElse(null);
+        Team t = teamService.getById(teamId);
+        Map<String, Object> data = new HashMap<>();
+        data.put("teamRelationshipId", newTb != null ? newTb.getId() : null);
+        data.put("teamId", teamId);
+        data.put("teamName", t != null ? t.getTeamName() : "");
+        data.put("memberCount", t != null ? teamService.getTeamMembers(t.getId()).size() : 0);
+        data.put("createTime", newTb != null ? newTb.getCreateTime() : null);
+        return R.ok(data);
+    }
+
+    /** POST /books/{identify}/teams/delete - 移除知识库的团队 */
+    @PostMapping("/books/{identify}/teams/delete")
+    @ResponseBody
+    public R<Void> teamDelete(@PathVariable String identify,
+                               @RequestParam Long teamId,
+                               @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        Book book = bookService.getByIdentify(identify);
+        Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
+        if (role == null || role != 0) return R.fail("无权限");
+        teamService.removeTeamBook(userDetails.getMember().getId(), teamId, book.getBookId().longValue());
+        return R.ok();
     }
 
     /** POST /books/{identify}/cover - 上传封面 */
