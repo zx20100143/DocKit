@@ -432,7 +432,7 @@ CREATE TABLE `md_members` (
 
 LOCK TABLES `md_members` WRITE;
 /*!40000 ALTER TABLE `md_members` DISABLE KEYS */;
-INSERT INTO `md_members` VALUES (1,'admin','','$2a$10$aZe/8/.X3HfIluXENKMXDOz8MSvJpBoWm.CqNBXkgB2LkiZNHrXei','local','','admin@iminho.me','','/static/images/headimgurl.jpg',0,0,'2026-05-14 11:01:37',0,'2026-05-14 15:05:06');
+INSERT INTO `md_members` VALUES (1,'admin','','$2a$12$I77U4k.dXkrMsM87nfSnN.NPd7W/86HLurx14ACX9Cl.nhUr07YUe','local','','admin@iminho.me','','/static/images/headimgurl.jpg',0,0,'2026-05-14 11:01:37',0,'2026-05-14 15:05:06');
 /*!40000 ALTER TABLE `md_members` ENABLE KEYS */;
 UNLOCK TABLES;
 
