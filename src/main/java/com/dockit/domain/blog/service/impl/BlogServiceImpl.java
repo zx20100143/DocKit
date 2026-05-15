@@ -47,7 +47,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
 
     @Override
     public IPage<Blog> listPublic(int page, int size, String keyword) {
-        LambdaQueryWrapper<Blog> q = new LambdaQueryWrapper<Blog>().eq(Blog::getBlogStatus, "publish");
+        LambdaQueryWrapper<Blog> q = new LambdaQueryWrapper<Blog>().eq(Blog::getBlogStatus, "public");
         if (StringUtils.hasText(keyword)) {
             q.and(w -> w.like(Blog::getBlogTitle, keyword).or().like(Blog::getBlogContent, keyword));
         }
@@ -71,7 +71,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
         blog.setBlogTitle(title);
         blog.setBlogContent(content);
         blog.setBlogRelease(markdownService.render(content));
-        blog.setBlogStatus(isOpen != null && isOpen == 1 ? "publish" : "draft");
+        blog.setBlogStatus(isOpen != null && isOpen == 1 ? "public" : "private");
         blog.setVersion(System.currentTimeMillis());
         blog.setCreateTime(java.time.LocalDateTime.now());
         blog.setModifyTime(java.time.LocalDateTime.now());
@@ -91,7 +91,7 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
             blog.setBlogContent(content);
             blog.setBlogRelease(markdownService.render(content));
         }
-        if (isOpen != null) blog.setBlogStatus(isOpen == 1 ? "publish" : "draft");
+        if (isOpen != null) blog.setBlogStatus(isOpen == 1 ? "public" : "private");
         blog.setModifyTime(java.time.LocalDateTime.now());
         this.updateById(blog);
     }
