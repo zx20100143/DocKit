@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<header th:fragment="header" class="navbar navbar-static-top navbar-fixed-top manual-header" role="banner">
+    <div class="container">
+        <div class="navbar-header col-sm-12 col-md-9 col-lg-8">
+            <button type="button" class="navbar-toggle collapsed" data-toggle="collapse" data-target="#main-navbar">
+                <span class="sr-only">导航</span>
+                <span class="icon-bar"></span><span class="icon-bar"></span><span class="icon-bar"></span>
+            </button>
+            <a th:href="@{/}" class="navbar-brand" th:text="${siteName ?: 'DocKit'}">DocKit</a>
+            <nav class="collapse navbar-collapse" id="main-navbar">
+                <ul class="nav navbar-nav">
+                    <li th:classappend="${#strings.equals(activePage, 'home')} ? 'active'">
+                        <a th:href="@{/}">首页</a>
+                    </li>
+                    <li th:classappend="${#strings.equals(activePage, 'blog')} ? 'active'">
+                        <a th:href="@{/blogs}">文章</a>
+                    </li>
+                    <li th:classappend="${#strings.equals(activePage, 'items')} ? 'active'">
+                        <a th:href="@{/items}">项目空间</a>
+                    </li>
+                </ul>
+                <div class="searchbar pull-left visible-lg-inline-block visible-md-inline-block">
+                    <form class="form-inline" th:action="@{/search}" method="get">
+                        <input class="form-control" name="keyword" type="search" th:value="${keyword}" placeholder="关键词搜索"/>
+                        <button class="search-btn" type="submit"><i class="fa fa-search"></i></button>
+                    </form>
+                </div>
+            </nav>
+            <!-- 移动端用户菜单 (xs/sm) -->
+            <div th:if="${member != null}" class="btn-group dropdown-menu-right pull-right slidebar visible-xs-inline-block visible-sm-inline-block">
+                <button class="btn btn-default dropdown-toggle" type="button" data-toggle="dropdown">
+                    <img th:src="${member.avatar ?: '/static/images/headimgurl.jpg'}" class="img-circle" style="width:20px;height:20px;" onerror="this.src='/static/images/headimgurl.jpg'"/>
+                    <span class="caret"></span>
+                </button>
+                <ul class="dropdown-menu" role="menu">
+                    <li><a th:href="@{/setting}"><i class="fa fa-user"></i> 个人中心</a></li>
+                    <li><a th:href="@{/book/mine}"><i class="fa fa-book"></i> 我的项目</a></li>
+                    <li><a th:href="@{/manage/blogs}"><i class="fa fa-file-text"></i> 我的文章</a></li>
+                    <li th:if="${member.role == 0 || member.role == 1}"><a th:href="@{/manager}"><i class="fa fa-university"></i> 管理后台</a></li>
+                    <li class="divider"></li>
+                    <li><a th:href="@{/logout}"><i class="fa fa-sign-out"></i> 退出登录</a></li>
+                </ul>
+            </div>
+            <div th:if="${member == null}" class="pull-right visible-xs-inline-block visible-sm-inline-block" style="margin-top:8px;">
+                <a th:href="@{/login}" class="btn btn-default btn-sm">登录</a>
+            </div>
+        </div>
+        <!-- 桌面端用户菜单 (md/lg) -->
+        <nav class="hidden-xs hidden-sm" role="navigation" style="float:right">
+            <ul class="nav navbar-nav navbar-right">
+                <li th:if="${member != null}">
+                    <div class="img user-info" data-toggle="dropdown">
+                        <img th:src="${member.avatar ?: '/static/images/headimgurl.jpg'}"
+                             onerror="this.src='/static/images/headimgurl.jpg'"
+                             class="img-circle userbar-avatar" th:alt="${member.account}"/>
+                        <div class="userbar-content">
+                            <span th:text="${member.account}">user</span>
+                            <div th:text="${member.role == 0 ? '超级管理员' : member.role == 1 ? '管理员' : '普通用户'}">角色</div>
+                        </div>
+                        <i class="fa fa-chevron-down" aria-hidden="true"></i>
+                    </div>
+                    <ul class="dropdown-menu user-info-dropdown" role="menu">
+                        <li><a th:href="@{/setting}"><i class="fa fa-user" aria-hidden="true"></i> 个人中心</a></li>
+                        <li><a th:href="@{/book/mine}"><i class="fa fa-book" aria-hidden="true"></i> 我的项目</a></li>
+                        <li><a th:href="@{/manage/blogs}"><i class="fa fa-file-text" aria-hidden="true"></i> 我的文章</a></li>
+                        <li th:if="${member.role == 0 || member.role == 1}"><a th:href="@{/manager}"><i class="fa fa-university" aria-hidden="true"></i> 管理后台</a></li>
+                        <li class="divider"></li>
+                        <li><a th:href="@{/logout}"><i class="fa fa-sign-out"></i> 退出登录</a></li>
+                    </ul>
+                </li>
+                <li th:if="${member == null}">
+                    <a th:href="@{/login}">登录</a>
+                </li>
+            </ul>
+        </nav>
+    </div>
+</header>
+</html>

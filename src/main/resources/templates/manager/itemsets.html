@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>项目空间管理 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">项目空间管理</strong>
+                        <button type="button" class="btn btn-success btn-sm pull-right"
+                                data-toggle="modal" data-target="#addItemsetModal">
+                            <i class="fa fa-plus"></i> 创建项目空间
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <table class="table table-bordered table-hover table-striped">
+                        <thead>
+                        <tr>
+                            <th width="10%">#</th>
+                            <th>项目空间名称</th>
+                            <th width="20%">项目空间标识</th>
+                            <th width="10%">项目数量</th>
+                            <th width="15%">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="item : ${items.records}">
+                            <td th:text="${item.id}"></td>
+                            <td th:text="${item.itemName}"></td>
+                            <td th:text="${item.itemKey}"></td>
+                            <td th:text="${item.bookNumber != null ? item.bookNumber : 0}"></td>
+                            <td>
+                                <button class="btn btn-sm btn-default btn-edit-item"
+                                        th:data-id="${item.id}"
+                                        th:data-name="${item.itemName}"
+                                        th:data-key="${item.itemKey}"
+                                        th:data-desc="${item.description}">编辑</button>
+                                <a th:href="@{/items/{key}(key=${item.itemKey})}" class="btn btn-success btn-sm" target="_blank">详情</a>
+                            </td>
+                        </tr>
+                        <tr th:if="${items.total == 0}">
+                            <td colspan="5" class="text-center">暂无项目空间</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                    <nav class="pagination-container" th:if="${items.pages > 1}">
+                        <ul class="pagination">
+                            <li th:classappend="${items.current == 1} ? 'disabled'"><a th:href="@{/manager/itemsets(page=1)}">首页</a></li>
+                            <li th:classappend="${items.current == 1} ? 'disabled'"><a th:href="@{/manager/itemsets(page=${items.current - 1})}">上一页</a></li>
+                            <li th:each="i : ${#numbers.sequence(1, items.pages)}" th:classappend="${i == items.current} ? 'active'"><a th:href="@{/manager/itemsets(page=${i})}" th:text="${i}"></a></li>
+                            <li th:classappend="${items.current == items.pages} ? 'disabled'"><a th:href="@{/manager/itemsets(page=${items.current + 1})}">下一页</a></li>
+                            <li th:classappend="${items.current == items.pages} ? 'disabled'"><a th:href="@{/manager/itemsets(page=${items.pages})}">末页</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</div>
+<!-- 创建/编辑弹窗 -->
+<div class="modal fade" id="addItemsetModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title" id="itemsetModalTitle">创建项目空间</h4>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editItemId" value="0"/>
+                <div class="form-group">
+                    <label>空间名称</label>
+                    <input type="text" id="itemName" class="form-control" placeholder="空间名称"/>
+                </div>
+                <div class="form-group">
+                    <label>空间标识 <small class="text-muted">（仅创建时填写，字母数字-_）</small></label>
+                    <input type="text" id="itemKey" class="form-control" placeholder="空间标识"/>
+                </div>
+                <div class="form-group">
+                    <label>描述</label>
+                    <textarea id="itemDesc" class="form-control" rows="3" placeholder="描述（可选）"></textarea>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnSaveItemset">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
+<script>
+var csrf = $("meta[name='_csrf']").attr("content");
+$('.btn-edit-item').click(function(){
+    var id=$(this).data('id'), name=$(this).data('name'), key=$(this).data('key'), desc=$(this).data('desc');
+    $('#editItemId').val(id);
+    $('#itemName').val(name);
+    $('#itemKey').val(key).prop('disabled', true);
+    $('#itemDesc').val(desc);
+    $('#itemsetModalTitle').text('编辑项目空间');
+    $('#addItemsetModal').modal('show');
+});
+$('[data-target="#addItemsetModal"]').click(function(){
+    $('#editItemId').val('0');
+    $('#itemName').val(''); $('#itemKey').val('').prop('disabled', false); $('#itemDesc').val('');
+    $('#itemsetModalTitle').text('创建项目空间');
+});
+$('#btnSaveItemset').click(function(){
+    var id = $('#editItemId').val();
+    var name = $('#itemName').val().trim();
+    if(!name) { layer.msg('请输入空间名称', {icon:2}); return; }
+    var url, data;
+    if(id === '0') {
+        var key = $('#itemKey').val().trim();
+        if(!key) { layer.msg('请输入空间标识', {icon:2}); return; }
+        url = '/manager/itemsets/create';
+        data = {itemName: name, itemKey: key, description: $('#itemDesc').val(), _csrf: csrf};
+    } else {
+        url = '/manager/itemsets/' + id + '/edit';
+        data = {itemName: name, description: $('#itemDesc').val(), _csrf: csrf};
+    }
+    $.post(url, data, function(r){
+        if(r.errcode === 0) { location.reload(); } else { layer.msg(r.message||'操作失败', {icon:2}); }
+    });
+});
+$('.btn-delete-item').click(function(){
+    var id = $(this).data('id');
+    if(!confirm('确认删除该项目空间？')) return;
+    $.post('/manager/itemsets/' + id + '/delete', {_csrf: csrf}, function(r){
+        if(r.errcode === 0) { location.reload(); } else { layer.msg(r.message||'删除失败', {icon:2}); }
+    });
+});
+</script>
+</body>
+</html>

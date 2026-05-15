@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>团队管理 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>.table > tbody > tr > td { vertical-align: middle; }</style>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">团队管理</strong>
+                        <button type="button" class="btn btn-success btn-sm pull-right"
+                                data-toggle="modal" data-target="#addTeamModal">
+                            <i class="fa fa-user-plus" aria-hidden="true"></i> 创建团队
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div th:if="${#lists.isEmpty(teams)}" class="text-center">暂无数据</div>
+                    <div th:if="${not #lists.isEmpty(teams)}">
+                        <table class="table">
+                            <thead>
+                            <tr>
+                                <th>团队名称</th>
+                                <th width="150px">成员数量</th>
+                                <th width="150px">项目数量</th>
+                                <th align="center" width="260px">操作</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="t : ${teams}">
+                                <td th:text="${t.teamName}"></td>
+                                <td th:text="${t.memberCount}"></td>
+                                <td th:text="${t.bookCount}"></td>
+                                <td>
+                                    <a th:href="@{/manager/team/{id}/books(id=${t.teamId})}" class="btn btn-primary btn-sm">项目</a>
+                                    <a th:href="@{/manager/team/{id}/members(id=${t.teamId})}" class="btn btn-success btn-sm">成员</a>
+                                    <button type="button" class="btn btn-sm btn-default btn-edit-team"
+                                            th:data-id="${t.teamId}" th:data-name="${t.teamName}">编辑</button>
+                                    <button type="button" class="btn btn-danger btn-sm btn-delete-team"
+                                            th:data-id="${t.teamId}" th:data-name="${t.teamName}">删除</button>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <nav class="pagination-container"></nav>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<!-- 创建团队弹窗 -->
+<div class="modal fade" id="addTeamModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <form method="post" autocomplete="off" class="form-horizontal" action="/manager/team/create" id="addTeamForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title">创建团队</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label">团队名称<span class="error-message">*</span></label>
+                        <div class="col-sm-10">
+                            <input type="text" name="teamName" id="teamName" class="form-control" placeholder="团队名称" maxlength="50">
+                        </div>
+                    </div>
+                    <div class="clearfix"></div>
+                </div>
+                <div class="modal-footer">
+                    <span id="form-error-message"></span>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-success" id="btnCreateTeam">保存</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+<!-- 编辑团队弹窗 -->
+<div class="modal fade" id="editTeamModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">编辑团队</h4>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editTeamId">
+                <div class="form-group">
+                    <label>团队名称</label>
+                    <input type="text" id="editTeamName" class="form-control" placeholder="团队名称" maxlength="50">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnEditTeam">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/js/jquery.form.js}"></script>
+<script th:src="@{/static/js/main.js}"></script>
+<script>
+    $("#addTeamForm").ajaxForm({
+        dataType: 'json',
+        beforeSubmit: function() {
+            var name = $.trim($("#teamName").val());
+            if (!name) { showError("请输入团队名称"); return false; }
+            $("#btnCreateTeam").button("loading");
+        },
+        success: function(r) {
+            if (r.errcode === 0) { location.reload(); }
+            else { showError(r.message || "创建失败"); $("#btnCreateTeam").button("reset"); }
+        },
+        error: function() { showError("系统错误"); $("#btnCreateTeam").button("reset"); }
+    });
+    $("#btnCreateTeam").click(function() { $("#addTeamForm").submit(); });
+
+    $(".btn-delete-team").click(function() {
+        var id = $(this).data("id"), name = $(this).data("name");
+        if (!confirm('确认删除团队 "' + name + '" ?')) return;
+        $.post("/manager/team/delete", {teamId: id}, function(r) {
+            if (r.errcode === 0) { location.reload(); }
+            else { showError(r.message || "删除失败"); }
+        });
+    });
+
+    $(".btn-edit-team").click(function() {
+        $("#editTeamId").val($(this).data("id"));
+        $("#editTeamName").val($(this).data("name"));
+        $("#editTeamModal").modal("show");
+    });
+
+    $("#btnEditTeam").click(function() {
+        var id = $("#editTeamId").val();
+        var name = $.trim($("#editTeamName").val());
+        if (!name) { showError("请输入团队名称"); return; }
+        $.post("/manager/team/edit", {teamId: id, teamName: name}, function(r) {
+            if (r.errcode === 0) { location.reload(); }
+            else { showError(r.message || "编辑失败"); }
+        });
+    });
+</script>
+</body>
+</html>
+

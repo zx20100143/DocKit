@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>搜索 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="search-head">
+                <strong class="search-title">搜索 "<span th:text="${keyword}"></span>" 的结果</strong>
+            </div>
+            <div class="search-list">
+                <div th:each="item : ${books.records}" class="search-item">
+                    <div class="search-item-title">
+                        <a th:href="@{/books/{id}(id=${item.identify})}" th:text="${item.bookName}">书名</a>
+                    </div>
+                    <div class="search-item-desc" th:if="${item.description != null && !#strings.isEmpty(item.description)}" th:text="${item.description}"></div>
+                </div>
+                <div th:if="${books == null || #lists.isEmpty(books.records)}" class="text-center" style="padding:50px 0">
+                    <p style="color:#999">未搜索到相关结果</p>
+                </div>
+            </div>
+            <nav class="pagination-container text-center" th:if="${totalPages != null && totalPages > 1}">
+                <ul class="pagination" id="paginator"></ul>
+            </nav>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/bootstrap-paginator/bootstrap-paginator.min.js}"></script>
+<script th:inline="javascript">
+    var totalPages = [[${totalPages ?: 1}]];
+    var currentPage = [[${currentPage ?: 1}]];
+    var keyword = [[${keyword ?: ''}]];
+    if(totalPages > 1) {
+        $('#paginator').bootstrapPaginator({
+            currentPage: currentPage, totalPages: totalPages, size: 'normal',
+            bootstrapMajorVersion: 3,
+            pageUrl: function(type, page){ return '/search?keyword=' + encodeURIComponent(keyword) + '&page=' + page; }
+        });
+    }
+</script>
+</body>
+</html>

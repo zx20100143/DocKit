@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>用户中心 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="page-left">
+                <ul class="menu">
+                    <li><a th:href="@{/setting}" class="item"><i class="fa fa-sitemap" aria-hidden="true"></i> 基本信息</a></li>
+                    <li><a th:href="@{/setting/password}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 修改密码</a></li>
+                    <li class="active"><a th:href="@{/comment/index}" class="item"><i class="fa fa-comments-o" aria-hidden="true"></i> 我的评论</a></li>
+                </ul>
+            </div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">我的评论</strong>
+                    </div>
+                    <div class="box-body">
+                        <p class="text-muted">暂无评论功能，请前往相关知识库查看并发表评论。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

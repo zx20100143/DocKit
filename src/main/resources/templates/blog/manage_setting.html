@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${blog.blogId != null ? '文章设置' : '文章设置'} + ' - ' + ${siteName}">文章设置</title>
+    <link th:href="@{/static/bootstrap/css/bootstrap.min.css}" rel="stylesheet">
+    <link th:href="@{/static/font-awesome/css/font-awesome.min.css}" rel="stylesheet">
+    <link th:href="@{/static/css/main.css}" rel="stylesheet">
+</head>
+<body>
+<div class="manual-reader">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="page-left">
+                <ul class="menu">
+                    <li><a href="/book/mine" class="item"><i class="fa fa-sitemap" aria-hidden="true"></i> 我的项目</a></li>
+                    <li class="active"><a href="/manage/blogs" class="item"><i class="fa fa-file" aria-hidden="true"></i> 我的文章</a></li>
+                </ul>
+            </div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">文章设置</strong>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <form method="post" id="blogSettingForm" th:action="@{/manage/blogs/setting}">
+                        <input type="hidden" name="id" id="blogId" th:value="${blog.blogId != null ? blog.blogId : 0}">
+                        <input type="hidden" name="identify" th:value="${blog.blogIdentify}">
+                        <div class="form-group">
+                            <label>文章标题</label>
+                            <input type="text" class="form-control" name="title" id="title"
+                                   placeholder="文章标题" th:value="${blog.blogTitle}">
+                        </div>
+                        <div class="form-group">
+                            <label>文章类型</label>
+                            <div class="radio">
+                                <label class="radio-inline">
+                                    <input type="radio" name="blog_type" value="0"
+                                           th:checked="${blog.blogType == null || blog.blogType == 0}">普通文章
+                                </label>
+                                <label class="radio-inline">
+                                    <input type="radio" name="blog_type" value="1"
+                                           th:checked="${blog.blogType == 1}">链接文章
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-group" id="blogLinkDocument"
+                             th:style="${blog.blogType == 1 ? '' : 'display:none;'}">
+                            <label>关联文档</label>
+                            <div class="row">
+                                <div class="col-sm-6">
+                                    <input type="text" class="form-control" placeholder="请输入项目标识"
+                                           name="bookIdentify" id="bookIdentify">
+                                </div>
+                                <div class="col-sm-6">
+                                    <input type="text" class="form-control" placeholder="请输入文档标识"
+                                           name="documentIdentify" id="documentIdentify">
+                                </div>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label>文章状态</label>
+                            <div class="radio">
+                                <label class="radio-inline">
+                                    <input type="radio" name="status" value="public"
+                                           th:checked="${blog.blogStatus == null || blog.blogStatus == 'public'}">公开
+                                </label>
+                                <label class="radio-inline">
+                                    <input type="radio" name="status" value="password"
+                                           th:checked="${blog.blogStatus == 'password'}">加密
+                                </label>
+                                <label class="radio-inline">
+                                    <input type="radio" name="status" value="private"
+                                           th:checked="${blog.blogStatus == 'private'}">私有
+                                </label>
+                            </div>
+                        </div>
+                        <div class="form-group" id="blogPassword"
+                             th:style="${blog.blogStatus == 'password' ? '' : 'display:none;'}">
+                            <label>文章密码</label>
+                            <input type="password" class="form-control" name="password" id="password"
+                                   placeholder="文章密码" maxlength="20">
+                        </div>
+                        <div class="form-group">
+                            <label>文章摘要</label>
+                            <textarea rows="3" class="form-control" name="excerpt"
+                                      style="height: 90px" placeholder="文章摘要"
+                                      th:text="${blog.blogExcerpt}"></textarea>
+                            <p class="text">文章摘要不超过500个字符</p>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" id="btnSaveBlogInfo" class="btn btn-success"
+                                    data-loading-text="处理中...">保存</button>
+                            <a href="/manage/blogs" title="返回" class="btn btn-info">返回</a>
+                            <span id="form-error-message" class="error-message"></span>
+                        </div>
+                    </form>
+                    <div class="clearfix"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/js/jquery.form.js}"></script>
+<script th:src="@{/static/js/main.js}"></script>
+<script type="text/javascript">
+    $(function () {
+        const blogId = Number($("#blogId").val());
+        $("#blogSettingForm").ajaxForm({
+            dataType: 'json',
+            beforeSubmit: function () {
+                var title = $.trim($("#title").val());
+                if (title === "") {
+                    showError("文章标题不能为空");
+                    return false;
+                }
+                $("#btnSaveBlogInfo").button("loading");
+            },
+            success: function ($res) {
+                if ($res.errcode === 0) {
+                    showSuccess("保存成功");
+                    var newId = $res.data ? $res.data.blogId : null;
+                    if (blogId === 0 && newId) {
+                        window.location.href = "/manage/blogs/edit/" + newId;
+                    }
+                } else {
+                    showError($res.message || "保存失败");
+                }
+                $("#btnSaveBlogInfo").button("reset");
+            },
+            error: function () {
+                showError("系统错误，请稍后再试");
+                $("#btnSaveBlogInfo").button("reset");
+            }
+        });
+
+        $("input[name='status']").change(function () {
+            if ($(this).val() === "password") {
+                $("#blogPassword").show();
+            } else {
+                $("#blogPassword").hide();
+            }
+        });
+
+        $("input[name='blog_type']").change(function () {
+            if ($(this).val() == "1") {
+                $("#blogLinkDocument").show();
+            } else {
+                $("#blogLinkDocument").hide();
+            }
+        });
+    });
+</script>
+</body>
+</html>

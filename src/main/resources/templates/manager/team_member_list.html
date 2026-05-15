@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>团队成员管理 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>.table > tbody > tr > td { vertical-align: middle; }</style>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title" th:text="${team != null ? team.teamName + ' - 成员管理' : '成员管理'}">成员管理</strong>
+                        <button type="button" class="btn btn-success btn-sm pull-right"
+                                data-toggle="modal" data-target="#addMemberModal">
+                            <i class="fa fa-user-plus" aria-hidden="true"></i> 添加成员
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div th:if="${#lists.isEmpty(members)}" class="text-center">暂无数据</div>
+                    <div th:if="${not #lists.isEmpty(members)}">
+                        <table class="table">
+                            <thead>
+                            <tr>
+                                <th>用户名</th>
+                                <th>角色</th>
+                                <th width="80px">操作</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="m : ${members}">
+                                <td th:text="${m.memberId}"></td>
+                                <td th:text="${m.roleId == 0 ? '管理员' : m.roleId == 1 ? '编辑者' : '观察者'}"></td>
+                                <td>
+                                    <button type="button" class="btn btn-danger btn-sm btn-remove-member"
+                                            th:data-id="${m.memberId}" th:data-team="${team?.teamId}">删除</button>
+                                </td>
+                            </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                    <nav class="pagination-container"></nav>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/js/main.js}"></script>
+<script>
+    $(".btn-remove-member").click(function() {
+        var memberId = $(this).data("id");
+        var teamId = $(this).data("team");
+        if (!confirm("确认移除该成员?")) return;
+        $.post("/manager/team/" + teamId + "/members/remove", {memberId: memberId}, function(r) {
+            if (r.errcode === 0) { location.reload(); }
+            else { showError(r.message || "操作失败"); }
+        });
+    });
+</script>
+</body>
+</html>

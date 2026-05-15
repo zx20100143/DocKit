@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${book.bookName + ' - 成员管理'}">成员管理</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>
+        .users-list .list-item {
+            display: flex;
+            align-items: center;
+            padding: 10px 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .users-list .list-item img {
+            width: 34px; height: 34px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin-right: 10px;
+        }
+        .users-list .list-item .operate {
+            margin-left: auto;
+        }
+    </style>
+</head>
+<body>
+<div class="manual-reader manual-container">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="page-left">
+                <ul class="menu">
+                    <li><a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="item"><i class="fa fa-dashboard" aria-hidden="true"></i> 概要</a></li>
+                    <li class="active"><a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 成员</a></li>
+                    <li><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-users" aria-hidden="true"></i> 团队</a></li>
+                    <li><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-cog" aria-hidden="true"></i> 设置</a></li>
+                </ul>
+            </div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">成员管理</strong>
+                        <button type="button" class="btn btn-success btn-sm pull-right" data-toggle="modal" data-target="#addMemberModal">
+                            <i class="fa fa-user-plus" aria-hidden="true"></i> 添加成员
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div class="users-list" id="userList">
+                        <div th:if="${#lists.isEmpty(bookMembers)}" class="text-center" style="padding:20px">暂无成员</div>
+                        <div th:each="bm : ${bookMembers}" class="list-item">
+                            <img th:src="${bm.avatar != null && !#strings.isEmpty(bm.avatar) ? bm.avatar : '/static/images/headimgurl.jpg'}"
+                                 onerror="this.src='/static/images/headimgurl.jpg'"
+                                 class="img-circle" width="34" height="34" alt=""/>
+                            <span th:text="${bm.account}">账号</span>
+                            <span th:if="${bm.realName != null && !#strings.isEmpty(bm.realName)}"
+                                  style="font-size:12px;color:#484848;margin-left:4px"
+                                  th:text="'[' + ${bm.realName} + ']'"></span>
+                            <div class="operate">
+                                <!-- 创始人不可修改 -->
+                                <th:block th:if="${bm.roleId == 0}">
+                                    <span>创建者</span>
+                                </th:block>
+                                <!-- 其他成员（当前用户是管理员/创始人，且不是自己） -->
+                                <th:block th:if="${bm.roleId != 0 and (member.id == null or bm.memberId != member.id)}">
+                                    <div class="btn-group">
+                                        <button type="button" class="btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown">
+                                            <span th:text="${bm.roleId == 1 ? '管理员' : bm.roleId == 2 ? '编辑者' : '观察者'}">角色</span>
+                                            <span class="caret"></span>
+                                        </button>
+                                        <ul class="dropdown-menu">
+                                            <li><a href="javascript:;" class="change-role" th:data-id="${bm.memberId}" data-role="1">管理员</a></li>
+                                            <li><a href="javascript:;" class="change-role" th:data-id="${bm.memberId}" data-role="2">编辑者</a></li>
+                                            <li><a href="javascript:;" class="change-role" th:data-id="${bm.memberId}" data-role="3">观察者</a></li>
+                                        </ul>
+                                    </div>
+                                    <button type="button" class="btn btn-danger btn-sm btn-remove" th:data-id="${bm.memberId}">移除</button>
+                                </th:block>
+                                <!-- 自己（不能修改自己的角色） -->
+                                <th:block th:if="${bm.roleId != 0 and member.id != null and bm.memberId == member.id}">
+                                    <span th:text="${bm.roleId == 1 ? '管理员' : bm.roleId == 2 ? '编辑者' : '观察者'}">角色</span>
+                                </th:block>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+
+<!-- Add Member Modal -->
+<div class="modal fade" id="addMemberModal">
+    <div class="modal-dialog modal-sm" style="width:400px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <h4 class="modal-title">添加成员</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="col-sm-2 control-label">账号</label>
+                    <div class="col-sm-10">
+                        <input type="text" id="memberAccount" class="form-control" placeholder="请输入用户账号"/>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="col-sm-2 control-label">角色</label>
+                    <div class="col-sm-10">
+                        <select id="memberRole" class="form-control">
+                            <option value="1">管理员</option>
+                            <option value="2">编辑者</option>
+                            <option value="3">观察者</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="clearfix"></div>
+            </div>
+            <div class="modal-footer">
+                <span id="form-error-message"></span>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnAddMember">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
+<script th:inline="javascript">
+    var csrf = $("meta[name='_csrf']").attr("content");
+    var identify = [[${book.identify}]];
+
+    $("#btnAddMember").click(function(){
+        var account = $("#memberAccount").val(), role = $("#memberRole").val();
+        if (!account) { layer.msg('请输入账号', {icon:2}); return; }
+        $.post("/books/" + identify + "/member/add", {memberName: account, roleId: role, _csrf: csrf}, function(r){
+            if (r.errcode === 0) { layer.msg('添加成功', {icon:1}); location.reload(); }
+            else layer.msg(r.message || '添加失败', {icon:2});
+        });
+    });
+
+    $(document).on("click", ".btn-remove", function(){
+        var memberId = $(this).data('id');
+        if (!confirm('确认移除该成员？')) return;
+        $.post("/books/" + identify + "/member/remove", {memberId: memberId, _csrf: csrf}, function(r){
+            if (r.errcode === 0) location.reload();
+            else layer.msg(r.message || '移除失败', {icon:2});
+        });
+    });
+
+    $(document).on("click", ".change-role", function(){
+        var memberId = $(this).data('id'), role = $(this).data('role');
+        $.post("/books/" + identify + "/member/change_role", {memberId: memberId, roleId: role, _csrf: csrf}, function(r){
+            if (r.errcode === 0) { layer.msg('已更新', {icon:1}); location.reload(); }
+            else layer.msg(r.message || '更新失败', {icon:2});
+        });
+    });
+</script>
+</body>
+</html>

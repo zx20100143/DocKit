@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>配置管理 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">配置管理</strong>
+                    </div>
+                </div>
+                <div class="box-body">
+                <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+                <form th:action="@{/manager/setting}" method="post" id="gloablEditForm">
+                    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                    <div class="form-group">
+                        <label>网站标题</label>
+                        <input type="text" name="SITE_NAME" class="form-control" placeholder="网站标题"
+                               th:value="${options != null ? options['SITE_NAME'] : 'DocKit文档管理系统'}"/>
+                    </div>
+                    <div class="form-group">
+                        <label>域名备案</label>
+                        <input type="text" name="site_beian" class="form-control" placeholder="域名备案"
+                               th:value="${options != null ? options['SITE_BEIAN'] : ''}" maxlength="50"/>
+                    </div>
+                    <div class="form-group">
+                        <label>网站描述</label>
+                        <textarea name="site_description" class="form-control" rows="3" style="height:90px"
+                                  placeholder="网站描述" th:text="${options != null ? options['SITE_DESCRIPTION'] : ''}"></textarea>
+                        <p class="text">描述信息不超过500个字符</p>
+                    </div>
+                    <div class="form-group">
+                        <label>默认语言</label>
+                        <select name="language" class="form-control">
+                            <option value="zh-cn" th:selected="${options == null || options['LANGUAGE'] == 'zh-cn' || options['LANGUAGE'] == null}">简体中文</option>
+                            <option value="en" th:selected="${options != null && options['LANGUAGE'] == 'en'}">English</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>启用匿名访问</label>
+                        <div class="radio">
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLE_ANONYMOUS" value="true"
+                                       th:checked="${options != null && options['ENABLE_ANONYMOUS'] == 'true'}"/> 开启
+                            </label>
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLE_ANONYMOUS" value="false"
+                                       th:checked="${options == null || options['ENABLE_ANONYMOUS'] != 'true'}"/> 关闭
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>启用注册</label>
+                        <div class="radio">
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLED_REGISTER" value="true"
+                                       th:checked="${options != null && options['ENABLED_REGISTER'] == 'true'}"/> 开启
+                            </label>
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLED_REGISTER" value="false"
+                                       th:checked="${options == null || options['ENABLED_REGISTER'] != 'true'}"/> 关闭
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>启用验证码</label>
+                        <div class="radio">
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLED_CAPTCHA" value="true"
+                                       th:checked="${options != null && options['ENABLED_CAPTCHA'] == 'true'}"/> 开启
+                            </label>
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLED_CAPTCHA" value="false"
+                                       th:checked="${options == null || options['ENABLED_CAPTCHA'] != 'true'}"/> 关闭
+                            </label>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>启用文档历史</label>
+                        <div class="radio">
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLE_DOCUMENT_HISTORY" value="true"
+                                       th:checked="${options == null || options['ENABLE_DOCUMENT_HISTORY'] != 'false'}"/> 开启
+                            </label>
+                            <label class="radio-inline">
+                                <input type="radio" name="ENABLE_DOCUMENT_HISTORY" value="false"
+                                       th:checked="${options != null && options['ENABLE_DOCUMENT_HISTORY'] == 'false'}"/> 关闭
+                            </label>
+                        </div>
+                    </div>
+                    <button type="submit" class="btn btn-primary">保存</button>
+                </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

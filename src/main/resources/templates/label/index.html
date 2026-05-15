@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${labelName} + ' - Powered by DocKit'">标签 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container manual-search-reader">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <div class="container manual-body">
+        <div class="search-head">
+            <strong class="search-title">显示标签为"<span th:text="${labelName}">标签</span>"的项目</strong>
+        </div>
+        <div class="row">
+            <div class="manual-list">
+                <th:block th:if="${books != null and books.records.size() > 0}">
+                    <div class="list-item" th:each="item : ${books.records}">
+                        <dl class="manual-item-standard">
+                            <dt>
+                                <a th:href="@{/books/{id}(id=${item.identify})}" th:title="${item.bookName}" target="_blank">
+                                    <img th:src="${item.cover != null and !#strings.isEmpty(item.cover) ? item.cover : '/static/images/book.png'}"
+                                         class="cover" th:alt="${item.bookName}"/>
+                                </a>
+                            </dt>
+                            <dd>
+                                <a th:href="@{/books/{id}(id=${item.identify})}" class="name"
+                                   th:title="${item.bookName}" th:text="${item.bookName}" target="_blank">书名</a>
+                            </dd>
+                            <dd>
+                                <span class="author">
+                                    <b class="text">作者</b>
+                                    <b class="text">-</b>
+                                    <b class="text" th:text="${item.createName}">作者名</b>
+                                </span>
+                            </dd>
+                        </dl>
+                    </div>
+                </th:block>
+                <th:block th:unless="${books != null and books.records.size() > 0}">
+                    <div class="text-center" style="height:200px;margin:100px;font-size:28px;">暂无项目</div>
+                </th:block>
+                <div class="clearfix"></div>
+            </div>
+            <nav class="pagination-container" th:if="${books != null and books.pages > 1}">
+                <ul class="pagination">
+                    <li th:classappend="${books.current == 1 ? 'disabled' : ''}">
+                        <a th:href="@{/tag/{key}(key=${labelName}, page=${books.current - 1})}">&laquo;</a>
+                    </li>
+                    <li th:each="i : ${#numbers.sequence(1, books.pages)}"
+                        th:classappend="${i == books.current ? 'active' : ''}">
+                        <a th:href="@{/tag/{key}(key=${labelName}, page=${i})}" th:text="${i}">1</a>
+                    </li>
+                    <li th:classappend="${books.current == books.pages ? 'disabled' : ''}">
+                        <a th:href="@{/tag/{key}(key=${labelName}, page=${books.current + 1})}">&raquo;</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

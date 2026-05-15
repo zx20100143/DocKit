@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>编辑用户 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">编辑用户</strong>
+                    </div>
+                </div>
+                <div class="box-body col-lg-6 col-sm-12">
+                    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+                    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+                    <form id="editMemberForm">
+                        <input type="hidden" id="memberId" th:value="${editMember.id}"/>
+                        <div class="form-group">
+                            <label>用户名</label>
+                            <input type="text" class="form-control" th:value="${editMember.account}" disabled/>
+                        </div>
+                        <div class="form-group">
+                            <label>真实姓名</label>
+                            <input type="text" name="realName" class="form-control" th:value="${editMember.realName}" placeholder="真实姓名"/>
+                        </div>
+                        <div class="form-group">
+                            <label>密码</label>
+                            <input type="password" name="password" class="form-control" placeholder="密码" maxlength="50"/>
+                            <p style="color: #999;font-size: 12px;">不修改密码请留空,只支持本地用户修改密码</p>
+                        </div>
+                        <div class="form-group">
+                            <label>确认密码</label>
+                            <input type="password" name="confirmPassword" id="confirmPassword" class="form-control" placeholder="确认密码" maxlength="50"/>
+                        </div>
+                        <div class="form-group">
+                            <label>邮箱 <strong class="text-danger">*</strong></label>
+                            <input type="email" name="email" class="form-control" th:value="${editMember.email}" placeholder="邮箱"/>
+                        </div>
+                        <div class="form-group">
+                            <label>手机号</label>
+                            <input type="text" name="phone" class="form-control" th:value="${editMember.phone}" placeholder="手机号"/>
+                        </div>
+                        <div class="form-group">
+                            <label>描述</label>
+                            <textarea name="description" class="form-control" rows="3" th:text="${editMember.description}"></textarea>
+                            <p style="color:#999;font-size:12px">描述不能超过500字</p>
+                        </div>
+                        <div class="form-group">
+                            <button type="submit" class="btn btn-success" id="btnSave">保存</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
+<script>
+var csrf = $("meta[name='_csrf']").attr("content");
+var memberId = $('#memberId').val();
+$('#editMemberForm').submit(function(e){
+    e.preventDefault();
+    var pwd = $(this).find('[name=password]').val();
+    var confirm = $('#confirmPassword').val();
+    if(pwd && pwd !== confirm){ layer.msg('两次密码不一致', {icon:2}); return; }
+    var data = $(this).serialize() + '&_csrf=' + csrf;
+    $.post('/manager/member/update/' + memberId, data, function(r){
+        if(r.errcode === 0) {
+            layer.msg('保存成功', {icon:1});
+        } else {
+            layer.msg(r.message || '保存失败', {icon:2});
+        }
+    });
+});
+</script>
+</body>
+</html>

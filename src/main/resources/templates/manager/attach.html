@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>附件管理 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head" id="attachAll">
+                        <strong class="box-title">附件管理</strong>
+                        <button type="button" data-method="clean" class="btn btn-danger btn-sm" style="float:right">清理</button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div class="attach-list" id="attachList">
+                        <table class="table">
+                            <thead>
+                            <tr>
+                                <th>#</th>
+                                <th>附件名称</th>
+                                <th>项目/文章名称</th>
+                                <th>文件大小</th>
+                                <th>是否存在</th>
+                                <th>操作</th>
+                            </tr>
+                            </thead>
+                            <tbody>
+                            <tr th:each="a : ${attachments.records}">
+                                <td th:text="${a.attachmentId}"></td>
+                                <td th:text="${a.fileName}"></td>
+                                <td th:text="${a.bookName}"></td>
+                                <td th:text="${a.fileShortSize}"></td>
+                                <td th:text="${a.isExist != null and a.isExist ? '是' : '否'}"></td>
+                                <td>
+                                    <button type="button" data-method="delete" class="btn btn-danger btn-sm"
+                                            th:data-id="${a.attachmentId}">删除</button>
+                                </td>
+                            </tr>
+                            <tr th:if="${attachments.total == 0}">
+                                <td class="text-center" colspan="6">暂无数据</td>
+                            </tr>
+                            </tbody>
+                        </table>
+                        <nav class="pagination-container" th:if="${attachments.pages > 1}">
+                            <ul class="pagination">
+                                <li th:classappend="${attachments.current == 1} ? 'disabled'"><a th:href="@{/manager/attach(page=1)}">首页</a></li>
+                                <li th:classappend="${attachments.current == 1} ? 'disabled'"><a th:href="@{/manager/attach(page=${attachments.current - 1})}">上一页</a></li>
+                                <li th:each="p : ${#numbers.sequence(1, attachments.pages)}" th:classappend="${p == attachments.current} ? 'active'">
+                                    <a th:href="@{/manager/attach(page=${p})}" th:text="${p}"></a>
+                                </li>
+                                <li th:classappend="${attachments.current == attachments.pages} ? 'disabled'"><a th:href="@{/manager/attach(page=${attachments.current + 1})}">下一页</a></li>
+                                <li th:classappend="${attachments.current == attachments.pages} ? 'disabled'"><a th:href="@{/manager/attach(page=${attachments.pages})}">末页</a></li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</div>
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script>
+var csrf = $("meta[name='_csrf']").attr("content");
+$("#attachList").on("click", "button[data-method='delete']", function() {
+    var id = $(this).data("id");
+    if (!confirm("确认删除该附件？")) return;
+    $.post("/manager/attach/delete", {attachId: id, _csrf: csrf}, function(r) {
+        if (r.errcode === 0) location.reload(); else alert(r.message || "删除失败");
+    });
+});
+</script>
+</body>
+</html>

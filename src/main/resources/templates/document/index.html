@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${doc != null ? doc.docName + ' - ' + book.bookName : book.bookName}">文档</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/jstree/3.3.4/themes/default/style.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/nprogress/nprogress.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/kancloud.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <link rel="stylesheet" th:href="@{/static/katex/katex.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/prismjs/prismjs.css}"/>
+    <link rel="stylesheet" th:href="@{/static/editor.md/css/editormd.preview.css}"/>
+    <style>
+        .btn-mobile {
+            position: absolute;
+            right: 10px;
+            top: 10px;
+        }
+        @media screen and (min-width: 840px) {
+            .btn-mobile { display: none; }
+        }
+    </style>
+</head>
+<body>
+<div class="m-manual manual-mode-view manual-reader">
+    <header class="navbar navbar-static-top manual-head" role="banner">
+        <div class="container-fluid">
+            <div class="navbar-header pull-left manual-title">
+                <span class="slidebar" id="slidebar"><i class="fa fa-align-justify"></i></span>
+                <a th:href="@{/books/{id}(id=${book.identify})}" th:title="${book.bookName}" class="book-title" th:text="${book.bookName}">项目名</a>
+            </div>
+            <a th:href="@{/}" class="btn btn-default btn-mobile"><i class="fa fa-home" aria-hidden="true"></i> 首页</a>
+            <div class="navbar-header pull-right manual-menu">
+                <div class="dropdown pull-left" style="margin-right: 10px;">
+                    <a th:href="@{/}" class="btn btn-default"><i class="fa fa-home" aria-hidden="true"></i> 首页</a>
+                </div>
+                <th:block th:if="${canEdit}">
+                <div class="dropdown pull-left" style="margin-right: 10px;">
+                    <a th:href="@{/books/{id}/edit(id=${book.identify})}" class="btn btn-danger"><i class="fa fa-edit" aria-hidden="true"></i> 编辑</a>
+                    <th:block th:if="${role != null and role <= 1}">
+                    <a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="btn btn-success"><i class="fa fa-user" aria-hidden="true"></i> 成员</a>
+                    <a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="btn btn-primary"><i class="fa fa-gear" aria-hidden="true"></i> 设置</a>
+                    </th:block>
+                </div>
+                </th:block>
+                <div class="dropdown pull-right" style="margin-right: 10px;" th:if="${book.privatelyOwned == 0}">
+                    <button type="button" class="btn btn-success" data-toggle="modal" data-target="#shareProject">
+                        <i class="fa fa-share-square" aria-hidden="true"></i> 分享
+                    </button>
+                </div>
+                <div class="dropdown pull-right" style="margin-right: 10px;" th:if="${book.isDownload == 0}">
+                    <button type="button" class="btn btn-primary" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                        <i class="fa fa-cloud-download" aria-hidden="true"></i> 下载 <span class="caret"></span>
+                    </button>
+                    <ul class="dropdown-menu" role="menu" style="margin-top:-5px">
+                        <li><a th:href="@{/books/{id}/export(id=${book.identify},output='pdf')}" target="_blank">PDF</a></li>
+                        <li><a th:href="@{/books/{id}/export(id=${book.identify},output='epub')}" target="_blank">EPUB</a></li>
+                        <li><a th:href="@{/books/{id}/export(id=${book.identify},output='docx')}" target="_blank">Word</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </header>
+    <article class="container-fluid manual-body">
+        <div class="manual-left" id="manualLeft">
+            <div class="manual-tab">
+                <div class="tab-navg">
+                    <span data-mode="view" class="navg-item active" id="tabContents">
+                        <i class="fa fa-align-justify"></i><b class="text">目录</b>
+                    </span>
+                    <span data-mode="search" class="navg-item" id="tabSearch">
+                        <i class="fa fa-search"></i><b class="text">搜索</b>
+                    </span>
+                    <span id="handlerMenuShow" style="float:right;display:inline-block;padding:5px;cursor:pointer;">
+                        <i class="fa fa-angle-left" style="font-size:20px;padding-right:5px;"></i>
+                        <span class="pull-right" style="padding-top:4px;">展开</span>
+                    </span>
+                </div>
+                <div class="tab-util">
+                    <span class="manual-fullscreen-switch">
+                        <b class="open fa fa-angle-right" title="展开"></b>
+                        <b class="close fa fa-angle-left" title="收起"></b>
+                    </span>
+                </div>
+                <div class="tab-wrap">
+                    <div class="tab-item manual-catalog" id="tabItemContents">
+                        <div class="catalog-list read-book-preview" id="sidebar">
+                            <div class="catalog-tree" id="catalogTree"></div>
+                        </div>
+                    </div>
+                    <div class="tab-item manual-search" id="tabItemSearch" style="display:none">
+                        <div class="search-container">
+                            <div class="search-form">
+                                <div class="form-group" style="padding:10px">
+                                    <div class="input-group">
+                                        <input type="search" placeholder="搜索文档..." class="form-control" id="searchKeyword"/>
+                                        <span class="input-group-btn">
+                                            <button class="btn btn-default" id="btnSearch"><i class="fa fa-search"></i></button>
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="search-result">
+                                <div class="search-empty" id="searchEmpty">
+                                    <i class="fa fa-search-plus" aria-hidden="true"></i>
+                                    <b class="text">无搜索结果</b>
+                                </div>
+                                <ul class="search-list" id="searchList"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="m-copyright">
+                <p>
+                    <div id="view_count" th:if="${doc != null}">阅读次数：<span th:text="${doc.viewCount ?: 0}">0</span></div>
+                    本文档使用 <a href="https://www.iminho.me" target="_blank">DocKit</a> 发布
+                </p>
+            </div>
+        </div>
+        <div class="manual-splitter" id="splitter"></div>
+        <div class="manual-right" id="manualRight">
+            <div class="manual-article">
+                <div class="article-head" th:if="${doc != null}">
+                    <div class="container-fluid">
+                        <div class="row">
+                            <div class="col-md-2"></div>
+                            <div class="col-md-8 text-center">
+                                <h1 id="article-title" th:text="${doc.docName}">文档标题</h1>
+                            </div>
+                            <div class="col-md-2"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="article-content">
+                    <div class="article-body markdown-body editormd-preview-container" id="articleBody"
+                         th:if="${doc != null}" th:utext="${content}"></div>
+                    <div th:if="${doc == null}" class="text-center" style="padding:100px 0">
+                        <p style="font-size:16px;color:#999">请从左侧选择文档查看</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </article>
+</div>
+<!-- 分享弹窗 -->
+<div class="modal fade" id="shareProject" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">分享项目</h4>
+            </div>
+            <div class="modal-body">
+                <p>项目链接：</p>
+                <input type="text" class="form-control" id="shareUrl" readonly/>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/jstree/3.3.4/jstree.min.js}"></script>
+<script th:src="@{/static/nprogress/nprogress.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
+<script th:src="@{/static/katex/katex.min.js}"></script>
+<script th:src="@{/static/prismjs/prismjs.js}"></script>
+<script th:inline="javascript">
+    var defined = {
+        bookIdentify: [[${book.identify}]],
+        treeUrl: '/books/' + [[${book.identify}]] + '/tree',
+        readUrl: '/books/' + [[${book.identify}]] + '/',
+        currentDocIdentify: [[${doc != null ? doc.identify : ''}]],
+        bookName: [[${book.bookName}]]
+    };
+    // 分享链接
+    $('#shareProject').on('show.bs.modal', function(){
+        $('#shareUrl').val(location.origin + '/books/' + defined.bookIdentify);
+    });
+    // 侧边栏展开/收起
+    $('#handlerMenuShow, #slidebar').on('click', function(){
+        var left = document.getElementById('manualLeft');
+        $(left).toggleClass('hidden-left');
+    });
+    // 标签切换
+    $('#tabContents').on('click', function(){
+        $(this).addClass('active'); $('#tabSearch').removeClass('active');
+        $('#tabItemContents').show(); $('#tabItemSearch').hide();
+    });
+    $('#tabSearch').on('click', function(){
+        $(this).addClass('active'); $('#tabContents').removeClass('active');
+        $('#tabItemSearch').show(); $('#tabItemContents').hide();
+        $('#searchKeyword').focus();
+    });
+    // 搜索
+    $('#btnSearch').on('click', function(){
+        var kw = $('#searchKeyword').val().trim();
+        if(!kw) return;
+        $.getJSON('/books/' + defined.bookIdentify + '/search?keyword=' + encodeURIComponent(kw), function(res){
+            var list = $('#searchList'); list.empty();
+            if(res.errcode === 0 && res.data && res.data.length > 0){
+                $('#searchEmpty').hide();
+                $.each(res.data, function(i, d){
+                    list.append('<li><a href="/books/'+defined.bookIdentify+'/'+d.identify+'">'+d.docName+'</a></li>');
+                });
+            } else {
+                $('#searchEmpty').show();
+            }
+        });
+    });
+    $(function(){
+        $.getJSON(defined.treeUrl, function(res){
+            if(res.errcode === 0){ initTree(res.data); }
+        });
+        initSplitter();
+    });
+    function initTree(data){
+        var treeData = buildTreeData(data);
+        $('#catalogTree').jstree({
+            core: {data: treeData, themes:{dots:true, icons:true}},
+            plugins: ['wholerow']
+        });
+        $('#catalogTree').on('select_node.jstree', function(e, d){
+            var identify = d.node.a_attr['data-identify'];
+            if(identify) loadDocument(identify);
+        });
+        if(defined.currentDocIdentify){
+            setTimeout(function(){
+                $('#catalogTree').jstree('select_node', defined.currentDocIdentify);
+            }, 300);
+        }
+    }
+    function buildTreeData(nodes){
+        var result = [];
+        for(var i=0;i<nodes.length;i++){
+            var n = nodes[i];
+            var item = {id: n.identify, text: n.docName, a_attr:{'data-identify': n.identify}};
+            if(n.children && n.children.length > 0){
+                item.children = buildTreeData(n.children);
+                item.state = {opened: true};
+            }
+            result.push(item);
+        }
+        return result;
+    }
+    function loadDocument(identify){
+        NProgress.start();
+        $.getJSON(defined.readUrl + identify + '?format=json', function(res){
+            NProgress.done();
+            if(res.errcode === 0){
+                var d = res.data;
+                $('#articleBody').html(d.body || d.content || '');
+                $('#article-title').text(d.docName || d.doc_title || '');
+                document.title = (d.docName || d.doc_title) + ' - ' + defined.bookName;
+                if(d.view_count !== undefined) $('#view_count').text('阅读次数：' + d.view_count);
+                window.history.pushState(null, null, defined.readUrl + identify);
+                if(window.Prism) Prism.highlightAll();
+            }
+        }).fail(function(){ NProgress.done(); });
+    }
+    function initSplitter(){
+        var splitter = document.getElementById('splitter');
+        var left = document.getElementById('manualLeft');
+        if(!splitter || !left) return;
+        var dragging = false, startX, startWidth;
+        splitter.addEventListener('mousedown', function(e){
+            dragging=true; startX=e.clientX; startWidth=left.offsetWidth;
+            document.body.style.cursor='col-resize'; e.preventDefault();
+        });
+        document.addEventListener('mousemove', function(e){
+            if(!dragging) return;
+            var w = startWidth + (e.clientX - startX);
+            if(w>150 && w<500) left.style.width = w+'px';
+        });
+        document.addEventListener('mouseup', function(){ dragging=false; document.body.style.cursor=''; });
+    }
+</script>
+</body>
+</html>

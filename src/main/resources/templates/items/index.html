@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>项目空间列表 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container manual-search-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="search-head">
+            <strong class="search-title">项目空间列表</strong>
+        </div>
+        <div class="row">
+            <div class="attach-list" id="ItemsetsList">
+                <th:block th:if="${items.total > 0}">
+                    <a th:each="item : ${items.records}"
+                       th:href="@{/items/{key}(key=${item.itemKey})}"
+                       class="ui-card"
+                       th:title="${item.itemName}">
+                        <div class="header" th:text="${item.itemName}">空间名称</div>
+                        <div class="description">
+                            项目数量：[[${item.bookNumber ?: 0}]] &nbsp; 创建人：[[${item.createName ?: ''}]]<br/>
+                            创建时间：[[${#temporals.format(item.createTime, 'yyyy-MM-dd HH:mm:ss')}]]
+                        </div>
+                    </a>
+                </th:block>
+                <th:block th:if="${items.total == 0}">
+                    <div class="search-empty">
+                        <img th:src="@{/static/images/search_empty.png}" class="empty-image" alt=""/>
+                        <span class="empty-text">暂无项目空间</span>
+                    </div>
+                </th:block>
+            </div>
+            <nav class="pagination-container" th:if="${items.pages > 1}">
+                <ul class="pagination">
+                    <li th:classappend="${items.current == 1} ? 'disabled'">
+                        <a th:href="@{/items(page=1)}">首页</a>
+                    </li>
+                    <li th:classappend="${items.current == 1} ? 'disabled'">
+                        <a th:href="@{/items(page=${items.current - 1})}">上一页</a>
+                    </li>
+                    <li th:each="p : ${#numbers.sequence(1, items.pages)}"
+                        th:classappend="${p == items.current} ? 'active'">
+                        <a th:href="@{/items(page=${p})}" th:text="${p}"></a>
+                    </li>
+                    <li th:classappend="${items.current == items.pages} ? 'disabled'">
+                        <a th:href="@{/items(page=${items.current + 1})}">下一页</a>
+                    </li>
+                    <li th:classappend="${items.current == items.pages} ? 'disabled'">
+                        <a th:href="@{/items(page=${items.pages})}">末页</a>
+                    </li>
+                </ul>
+            </nav>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

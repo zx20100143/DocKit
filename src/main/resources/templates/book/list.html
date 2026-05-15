@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>项目列表 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="manual-list">
+                <div th:each="item : ${books.records}" class="list-item">
+                    <dl class="manual-item-standard">
+                        <dt>
+                            <a th:href="@{/books/{id}(id=${item.identify})}">
+                                <img th:src="${item.cover != null && !#strings.isEmpty(item.cover)} ? ${item.cover} : '/static/images/book.jpg'"
+                                     class="cover" onerror="this.src='/static/images/book.jpg'"/>
+                            </a>
+                        </dt>
+                        <dd>
+                            <a th:href="@{/books/{id}(id=${item.identify})}" class="name" th:text="${item.bookName}">书名</a>
+                        </dd>
+                        <dd>
+                            <span class="author" th:text="${item.description}">描述</span>
+                        </dd>
+                    </dl>
+                </div>
+                <div th:if="${#lists.isEmpty(books.records)}" class="text-center" style="padding:80px 0">
+                    <p style="font-size:16px;color:#999">暂无公开项目</p>
+                </div>
+                <div class="clearfix"></div>
+            </div>
+            <nav class="pagination-container text-center" th:if="${totalPages != null && totalPages > 1}">
+                <ul class="pagination" id="paginator"></ul>
+            </nav>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

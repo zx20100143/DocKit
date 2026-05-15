@@ -1,0 +1,40 @@
+# Maven
+target/
+!.mvn/wrapper/maven-wrapper.jar
+!**/src/main/**/target/
+!**/src/test/**/target/
+
+# IDE
+.idea/
+*.iml
+*.ipr
+*.iws
+.classpath
+.project
+.settings/
+.factorypath
+*.vscode/
+
+# Logs
+logs/
+*.log
+*.log.*
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Uploads (runtime data, not source)
+uploads/docs/
+
+# Spring Boot
+*.jar
+*.war
+*.ear
+
+# Internal planning docs
+UPGRADE_ROADMAP.md
+
+# Env / secrets
+application-local.yml
+application-prod.yml

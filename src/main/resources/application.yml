@@ -1,0 +1,145 @@
+spring:
+  profiles:
+    active: dev
+
+  autoconfigure:
+    exclude:
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+      - org.springframework.ai.autoconfigure.vectorstore.simple.SimpleVectorStoreAutoConfiguration
+
+  application:
+    name: dockit
+
+  # ==================== 数据源 ====================
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/${DB_NAME:dockit}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${DB_USER:root}
+    password: ${DB_PASS:root}
+    hikari:
+      minimum-idle: 5
+      maximum-pool-size: 20
+      idle-timeout: 600000
+      connection-timeout: 30000
+      connection-test-query: SELECT 1
+
+  # ==================== Redis ====================
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASS:}
+      database: 0
+      lettuce:
+        pool:
+          min-idle: 2
+          max-idle: 8
+          max-active: 16
+
+  # ==================== Session ====================
+  session:
+    store-type: redis
+    timeout: 7200s
+    redis:
+      namespace: dockit:session
+
+  # ==================== Cache ====================
+  cache:
+    type: redis
+    redis:
+      time-to-live: 3600000   # 1 hour in ms
+      key-prefix: "dockit:"
+      use-key-prefix: true
+
+  # ==================== Mail ====================
+  mail:
+    host: ${SMTP_HOST:smtp.example.com}
+    port: ${SMTP_PORT:465}
+    username: ${SMTP_USER:}
+    password: ${SMTP_PASS:}
+    default-encoding: UTF-8
+    properties:
+      mail.smtp.auth: true
+      mail.smtp.ssl.enable: true
+      mail.smtp.starttls.enable: false
+
+  # ==================== 文件上传 ====================
+  servlet:
+    multipart:
+      max-file-size: 50MB
+      max-request-size: 100MB
+
+  # ==================== Thymeleaf ====================
+  thymeleaf:
+    cache: false
+    encoding: UTF-8
+    mode: HTML
+    prefix: classpath:/templates/
+    suffix: .html
+
+# ==================== MyBatis-Plus ====================
+mybatis-plus:
+  mapper-locations: classpath:mapper/**/*.xml
+  type-aliases-package: com.dockit.domain.*.entity
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.slf4j.Slf4jImpl
+    cache-enabled: true
+  global-config:
+    db-config:
+      id-type: auto
+      table-prefix: md_
+
+# ==================== 服务端口 ====================
+server:
+  port: ${SERVER_PORT:8181}
+  servlet:
+    context-path: /
+    encoding:
+      charset: UTF-8
+      enabled: true
+      force: true
+  tomcat:
+    max-threads: 200
+    max-connections: 10000
+
+# ==================== 日志 ====================
+logging:
+  level:
+    root: INFO
+    com.dockit: DEBUG
+    org.springframework.security: INFO
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss.SSS} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: logs/dockit.log
+    max-size: 100MB
+    max-history: 30
+
+# ==================== DocKit 自定义配置 ====================
+dockit:
+  # 站点信息
+  site-name: "DocKit"
+  site-url: "http://localhost:8181"
+
+  # 匿名访问
+  enable-anonymous: true
+
+  # 评论功能
+  enable-comment: true
+
+  # 注册功能
+  enable-register: true
+
+  # 上传配置
+  upload:
+    save-path: uploads/
+    allow-exts: ".jpg,.jpeg,.png,.gif,.pdf,.docx,.xlsx,.pptx,.zip,.7z,.tar.gz,.md,.txt"
+    max-size: 52428800  # 50MB in bytes
+
+  # Markdown 默认主题
+  markdown-theme: default
+
+  # 文档导出 (wkhtmltopdf 路径)
+  wkhtmltopdf-path: wkhtmltopdf

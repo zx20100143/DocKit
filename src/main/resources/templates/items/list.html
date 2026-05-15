@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="'项目空间' + ${item.itemName} + '的项目列表 - Powered by DocKit'">项目空间</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container manual-search-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="search-head">
+            <strong class="search-title" th:text="'显示项目空间为&quot;' + ${item.itemName} + '&quot;的项目'">空间名称</strong>
+        </div>
+        <div class="row">
+            <div class="manual-list">
+                <th:block th:if="${books != null and !books.isEmpty()}">
+                <div class="list-item" th:each="book : ${books}">
+                    <dl class="manual-item-standard">
+                        <dt>
+                            <a th:href="@{/books/{id}(id=${book.identify})}"
+                               th:title="${book.bookName} + '-' + ${book.createName ?: ''}"
+                               target="_blank">
+                                <img th:src="${book.cover != null && !#strings.isEmpty(book.cover)} ? ${book.cover} : '/static/images/book.jpg'"
+                                     class="cover" th:alt="${book.bookName} + '-' + ${book.createName ?: ''}"
+                                     onerror="this.src='/static/images/book.jpg'"/>
+                            </a>
+                        </dt>
+                        <dd>
+                            <a th:href="@{/books/{id}(id=${book.identify})}" class="name"
+                               th:title="${book.bookName}" th:text="${book.bookName}" target="_blank">书名</a>
+                        </dd>
+                        <dd>
+                            <span class="author">
+                                <b class="text">作者</b>
+                                <b class="text">-</b>
+                                <b class="text" th:text="${book.createName ?: 'admin'}"></b>
+                            </span>
+                        </dd>
+                    </dl>
+                </div>
+                </th:block>
+                <th:block th:if="${books == null or books.isEmpty()}">
+                <div class="search-empty">
+                    <img th:src="@{/static/images/search_empty.png}" class="empty-image" alt=""/>
+                    <span class="empty-text">暂无项目</span>
+                </div>
+                </th:block>
+                <div class="clearfix"></div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

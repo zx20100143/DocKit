@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${siteName != null ? siteName + ' - Powered by DocKit' : '用户中心 - Powered by DocKit'}">用户中心 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/cropper/2.3.4/cropper.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="page-left">
+                <ul class="menu">
+                    <li class="active"><a th:href="@{/setting}" class="item"><i class="fa fa-sitemap" aria-hidden="true"></i> 基本信息</a></li>
+                    <li><a th:href="@{/setting/password}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 修改密码</a></li>
+                </ul>
+            </div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">基本信息</strong>
+                    </div>
+                </div>
+                <div class="box-body" style="padding-right:200px">
+                    <div class="form-left">
+                        <form role="form" method="post" id="memberInfoForm">
+                            <div class="form-group">
+                                <label>用户名</label>
+                                <input type="text" class="form-control disabled" th:value="${member.account}" disabled placeholder="用户名"/>
+                            </div>
+                            <div class="form-group">
+                                <label>真实姓名</label>
+                                <input type="text" name="realName" class="form-control" th:value="${member.realName}" placeholder="真实姓名"/>
+                            </div>
+                            <div class="form-group">
+                                <label>邮箱<strong class="text-danger">*</strong></label>
+                                <input type="email" name="email" class="form-control" th:value="${member.email}" placeholder="邮箱"/>
+                            </div>
+                            <div class="form-group">
+                                <label>手机号</label>
+                                <input type="text" name="phone" class="form-control" th:value="${member.phone}" maxlength="20" placeholder="手机号"/>
+                            </div>
+                            <div class="form-group">
+                                <label>描述</label>
+                                <textarea name="description" class="form-control" rows="3" maxlength="500" th:text="${member.description}" placeholder="描述"></textarea>
+                                <p style="color:#999;font-size:12px">描述不能超过500字</p>
+                            </div>
+                            <div class="form-group">
+                                <button type="submit" class="btn btn-success">保存</button>
+                                <span id="form-error-message" class="error-message"></span>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="form-right">
+                        <label>
+                            <a href="#" onclick="return false;" data-toggle="modal" data-target="#upload-logo-panel">
+                                <img th:src="${member.avatar != null && !#strings.isEmpty(member.avatar) ? member.avatar : '/static/images/headimgurl.jpg'}"
+                                     onerror="this.src='/static/images/headimgurl.jpg'"
+                                     class="img-circle" alt="头像" style="max-width:120px;max-height:120px;" id="headimgurl"/>
+                            </a>
+                        </label>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+
+<!-- 更换头像 Modal -->
+<div class="modal fade" id="upload-logo-panel" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">更换头像</h4>
+            </div>
+            <div class="modal-body">
+                <div style="text-align:center;margin-bottom:15px">
+                    <input type="file" id="avatarFile" accept="image/*" style="display:none"/>
+                    <div id="image-wraper" style="max-height:300px;overflow:hidden;text-align:center">
+                        <img id="avatarCropImg" src="" style="max-width:100%;display:none"/>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span id="error-message"></span>
+                <button type="button" id="filePicker" class="btn btn-default">选择图片</button>
+                <button type="button" id="saveImage" class="btn btn-success">上传</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
+<script>
+    var csrf = $("meta[name='_csrf']").attr("content");
+
+    // 个人信息表单
+    $("#memberInfoForm").submit(function(e) {
+        e.preventDefault();
+        $.post("/setting", $(this).serialize() + "&_csrf=" + csrf, function(r) {
+            if (r.errcode === 0) layer.msg('保存成功', {icon:1});
+            else layer.msg(r.message || '保存失败', {icon:2});
+        });
+    });
+
+    // 头像选择
+    $("#filePicker").click(function() { $("#avatarFile").click(); });
+    $("#avatarFile").change(function() {
+        var file = this.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function(e) {
+            $("#avatarCropImg").attr("src", e.target.result).show();
+        };
+        reader.readAsDataURL(file);
+    });
+
+    // 头像上传
+    $("#saveImage").click(function() {
+        var file = $("#avatarFile")[0].files[0];
+        if (!file) { layer.msg('请先选择图片', {icon:2}); return; }
+        var fd = new FormData();
+        fd.append("image-file", file);
+        fd.append("_csrf", csrf);
+        $.ajax({
+            url: "/setting/avatar", type: "POST", data: fd,
+            processData: false, contentType: false,
+            success: function(r) {
+                if (r.errcode === 0) {
+                    $("#headimgurl").attr("src", r.data);
+                    $("#upload-logo-panel").modal("hide");
+                    layer.msg('头像已更新', {icon:1});
+                } else layer.msg(r.message, {icon:2});
+            }
+        });
+    });
+</script>
+</body>
+</html>

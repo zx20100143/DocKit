@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<div th:fragment="footer" class="footer">
+    <div class="container">
+        <div class="row text-center border-top">
+            <span><a href="https://github.com/zx20100143/DocKit" target="_blank">官方网站</a></span>
+            <span>&nbsp;·&nbsp;</span>
+            <span><a href="https://github.com/zx20100143/DocKit/issues" target="_blank">意见反馈</a></span>
+            <span>&nbsp;·&nbsp;</span>
+            <span><a href="https://github.com/zx20100143/DocKit" target="_blank">项目源码</a></span>
+            <span>&nbsp;·&nbsp;</span>
+            <span><a href="https://github.com/zx20100143/DocKit/wiki" target="_blank">使用手册</a></span>
+        </div>
+        <div th:if="${siteBeian != null && !#strings.isEmpty(siteBeian)}" class="row text-center">
+            <a href="https://beian.miit.gov.cn/" target="_blank" th:text="${siteBeian}"></a>
+        </div>
+    </div>
+</div>
+</html>

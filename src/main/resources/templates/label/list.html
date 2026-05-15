@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title>标签列表 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>
+        .tag-container-outer { border:0; margin-top:0; padding:5px 15px; min-height:200px; }
+        .tag-container-outer .tags a { display:inline-block; margin:5px; padding:4px 10px; background:#f0f0f0; border-radius:3px; color:#333; font-size:13px; }
+        .tag-container-outer .tags a:hover { background:#337ab7; color:#fff; text-decoration:none; }
+        .tag-container-outer .tags a .detail { margin-left:5px; color:#999; font-size:11px; }
+        .tag-container-outer .tags a:hover .detail { color:#eee; }
+    </style>
+</head>
+<body>
+<div class="manual-reader manual-container manual-search-reader">
+    <div th:replace="~{fragments/header :: header}"></div>
+    <div class="container manual-body">
+        <div class="search-head">
+            <strong class="search-title">显示标签列表</strong>
+        </div>
+        <div class="row">
+            <div class="tag-container-outer">
+                <span class="tags">
+                    <th:block th:if="${labels != null and labels.size() > 0}">
+                        <a th:each="item : ${labels}"
+                           th:href="@{/tag/{key}(key=${item.labelName})}">
+                            <span th:text="${item.labelName}">标签</span>
+                            <span class="detail" th:text="${item.bookNumber != null ? item.bookNumber : 0}">0</span>
+                        </a>
+                    </th:block>
+                    <th:block th:unless="${labels != null and labels.size() > 0}">
+                        <div class="text-center">暂无标签</div>
+                    </th:block>
+                </span>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

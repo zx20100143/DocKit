@@ -1,0 +1,74 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${siteName != null ? siteName + ' - Powered by DocKit' : '文章列表 - Powered by DocKit'}">文章列表 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>
+        .footer{margin-top: 0;}
+        .label-info {
+            background-color: #00b5ad!important;
+            border-color: #00b5ad!important;
+            color: #fff!important;
+            font-weight: 400;
+        }
+    </style>
+</head>
+<body>
+<div class="manual-reader manual-container manual-search-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="manual-list">
+                <th:block th:if="${!blogs.records.isEmpty()}">
+                    <div th:each="blog : ${blogs.records}" class="search-item">
+                        <div class="title">
+                            <span th:if="${'password' == blog.blogStatus}" class="label label-info">加密</span>
+                            <a th:href="@{/blog/{id}(id=${blog.blogId})}" th:text="${blog.blogTitle}">标题</a>
+                        </div>
+                        <div class="description" th:text="${blog.blogExcerpt}"></div>
+                        <div class="source">
+                            <span class="item" th:if="${blog.createName != null}">作者：<span th:text="${blog.createName}"></span></span>
+                            <span class="item">更新时间：<span th:text="${blog.modifyTime != null ? #temporals.format(blog.modifyTime,'yyyy-MM-dd HH:mm:ss') : #temporals.format(blog.createTime,'yyyy-MM-dd HH:mm:ss')}"></span></span>
+                        </div>
+                    </div>
+                </th:block>
+                <th:block th:if="${blogs.records.isEmpty()}">
+                    <div class="search-empty">
+                        <img th:src="@{/static/images/search_empty.png}" class="empty-image" alt=""/>
+                        <span class="empty-text">暂无文章</span>
+                    </div>
+                </th:block>
+                <!-- 分页 -->
+                <nav class="pagination-container" th:if="${blogs.pages > 1}">
+                    <ul class="pagination">
+                        <li th:classappend="${blogs.current == 1} ? 'disabled'">
+                            <a th:href="@{/blogs(page=1,keyword=${keyword})}">首页</a>
+                        </li>
+                        <li th:classappend="${blogs.current == 1} ? 'disabled'">
+                            <a th:href="@{/blogs(page=${blogs.current - 1},keyword=${keyword})}">上一页</a>
+                        </li>
+                        <li th:each="i : ${#numbers.sequence(1, blogs.pages)}" th:classappend="${i == blogs.current} ? 'active'">
+                            <a th:href="@{/blogs(page=${i},keyword=${keyword})}" th:text="${i}"></a>
+                        </li>
+                        <li th:classappend="${blogs.current == blogs.pages} ? 'disabled'">
+                            <a th:href="@{/blogs(page=${blogs.current + 1},keyword=${keyword})}">下一页</a>
+                        </li>
+                        <li th:classappend="${blogs.current == blogs.pages} ? 'disabled'">
+                            <a th:href="@{/blogs(page=${blogs.pages},keyword=${keyword})}">末页</a>
+                        </li>
+                    </ul>
+                </nav>
+                <div class="clearfix"></div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

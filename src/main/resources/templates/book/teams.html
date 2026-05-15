@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title th:text="${book.bookName + ' - 团队 - Powered by DocKit'}">团队</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>.table > tbody > tr > td { vertical-align: middle; }</style>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="page-left">
+                <ul class="menu">
+                    <li><a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="item"><i class="fa fa-paint-brush" aria-hidden="true"></i> 概要</a></li>
+                    <li th:if="${role <= 1}"><a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 成员</a></li>
+                    <li class="active" th:if="${role <= 1}"><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-users" aria-hidden="true"></i> 团队</a></li>
+                    <li th:if="${role <= 1}"><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-cog" aria-hidden="true"></i> 设置</a></li>
+                </ul>
+            </div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">团队管理</strong>
+                        <button type="button" th:if="${role == 0}" class="btn btn-success btn-sm pull-right"
+                                data-toggle="modal" data-target="#addTeamModal">
+                            <i class="fa fa-user-plus" aria-hidden="true"></i> 添加团队
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div class="text-center">暂无数据</div>
+                    <nav class="pagination-container"></nav>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

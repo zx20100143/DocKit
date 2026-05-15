@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>项目管理 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">项目列表</strong>
+                    </div>
+                </div>
+                <div class="box-body" id="bookList">
+                    <div class="book-list">
+                        <div th:each="b : ${books.records}" class="list-item">
+                            <div class="book-title">
+                                <div class="pull-left">
+                                    <a th:href="@{/books/{key}/setting(key=${b.identify})}" th:title="'编辑项目'">
+                                        <i class="fa fa-unlock" th:if="${b.privatelyOwned == 0}" aria-hidden="true"></i>
+                                        <i class="fa fa-lock" th:unless="${b.privatelyOwned == 0}" aria-hidden="true"></i>
+                                        <span th:text="${b.bookName}"></span>
+                                    </a>
+                                </div>
+                                <div class="pull-right">
+                                    <div class="btn-group">
+                                        <a th:href="@{/api/{key}/edit/(key=${b.identify})}" class="btn btn-default" target="_blank">编辑</a>
+                                        <a href="javascript:;" class="btn btn-default dropdown-toggle" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                            <span class="caret"></span>
+                                            <span class="sr-only">Toggle Dropdown</span>
+                                        </a>
+                                        <ul class="dropdown-menu">
+                                            <li><a th:href="@{/books/{key}(key=${b.identify})}" target="_blank">阅读</a></li>
+                                            <li><a th:href="@{/books/{key}/setting(key=${b.identify})}">设置</a></li>
+                                            <li><a th:href="'javascript:deleteBook(\''+${b.identify}+'\')'">删除</a></li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="clearfix"></div>
+                            </div>
+                            <div class="desc-text">
+                                <a th:if="${b.description != null and b.description != ''}"
+                                   th:href="@{/manager/books/edit/{key}(key=${b.identify})}"
+                                   th:text="${b.description}" style="font-size:12px;" target="_blank"></a>
+                                <span th:unless="${b.description != null and b.description != ''}">&nbsp;</span>
+                            </div>
+                            <div class="info">
+                                <span title="创建时间" data-toggle="tooltip" data-placement="bottom">
+                                    <i class="fa fa-clock-o"></i>
+                                    <span th:text="${#temporals.format(b.createTime, 'yyyy-MM-dd HH:mm:ss')}"></span>
+                                </span>
+                                <span title="创建者" data-toggle="tooltip" data-placement="bottom">
+                                    <i class="fa fa-user"></i>
+                                    <span th:text="${b.createName}"></span>
+                                </span>
+                                <span title="文档数" data-toggle="tooltip" data-placement="bottom">
+                                    <i class="fa fa-pie-chart"></i>
+                                    <span th:text="${b.docCount}"></span>
+                                </span>
+                            </div>
+                        </div>
+                        <div th:if="${books.records.isEmpty()}" class="text-center">暂无数据</div>
+                    </div>
+                    <nav class="pagination-container" th:if="${books.pages > 1}">
+                        <ul class="pagination">
+                            <li th:classappend="${books.current == 1} ? 'disabled'">
+                                <a th:href="@{/manager/book/list(page=1,keyword=${keyword})}">首页</a>
+                            </li>
+                            <li th:classappend="${books.current == 1} ? 'disabled'">
+                                <a th:href="@{/manager/book/list(page=${books.current - 1},keyword=${keyword})}">上一页</a>
+                            </li>
+                            <li th:each="i : ${#numbers.sequence(1, books.pages)}"
+                                th:classappend="${i == books.current} ? 'active'">
+                                <a th:href="@{/manager/book/list(page=${i},keyword=${keyword})}" th:text="${i}"></a>
+                            </li>
+                            <li th:classappend="${books.current == books.pages} ? 'disabled'">
+                                <a th:href="@{/manager/book/list(page=${books.current + 1},keyword=${keyword})}">下一页</a>
+                            </li>
+                            <li th:classappend="${books.current == books.pages} ? 'disabled'">
+                                <a th:href="@{/manager/book/list(page=${books.pages},keyword=${keyword})}">末页</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</div>
+
+<!-- 删除项目弹框 -->
+<div class="modal fade" id="deleteBookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">删除项目</h4>
+            </div>
+            <div class="modal-body">
+                <span style="font-size:14px;font-weight:400;">您确定要删除该项目吗？</span>
+                <p></p>
+                <p class="text error-message">删除项目后所有文档将不能恢复，请谨慎操作！</p>
+            </div>
+            <div class="modal-footer">
+                <span id="form-error-message2" class="error-message"></span>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" id="btnDeleteBook" class="btn btn-primary">确认</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/js/main.js}"></script>
+<script type="text/javascript">
+    var deleteBookIdentify = null;
+    function deleteBook(identify) {
+        deleteBookIdentify = identify;
+        $("#deleteBookModal").modal("show");
+    }
+    $("#btnDeleteBook").on("click", function() {
+        if (!deleteBookIdentify) return;
+        var btn = $(this);
+        btn.prop("disabled", true).text("处理中...");
+        $.post("/manager/book/delete", {identify: deleteBookIdentify}, function(res) {
+            if (res.errcode === 0) {
+                location.reload();
+            } else {
+                $("#form-error-message2").text(res.message);
+                btn.prop("disabled", false).text("确认");
+            }
+        });
+    });
+</script>
+</body>
+</html>

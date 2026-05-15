@@ -1,0 +1,79 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"/><title>账号设置 - DocKit</title>
+<link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+<style>body{padding-top:60px;}.settings-box{max-width:600px;margin:30px auto;}</style>
+</head>
+<body>
+<nav class="navbar navbar-default navbar-fixed-top">
+  <div class="container"><a class="navbar-brand" th:href="@{/}">DocKit</a></div>
+</nav>
+<div class="container">
+  <div class="settings-box">
+    <h3>账号设置</h3>
+    <ul class="nav nav-tabs" style="margin-bottom:20px">
+      <li class="active"><a href="#">基本信息</a></li>
+      <li><a th:href="@{/setting/password}">修改密码</a></li>
+    </ul>
+    <div th:if="${success}" class="alert alert-success" th:text="${success}"></div>
+    <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+
+    <!-- 头像 -->
+    <div style="margin-bottom:20px;text-align:center">
+      <img th:src="${member.avatar ?: '/static/images/default_avatar.png'}" id="avatarPreview"
+           style="width:100px;height:100px;border-radius:50%;border:2px solid #ddd;object-fit:cover"/>
+      <br/>
+      <a href="#" id="avatarBtn" style="font-size:12px">更换头像</a>
+      <input type="file" id="avatarFile" accept="image/*" style="display:none"/>
+    </div>
+
+    <form th:action="@{/setting}" method="post">
+      <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+      <div class="form-group">
+        <label>账号</label>
+        <input type="text" class="form-control" th:value="${member.account}" readonly/>
+      </div>
+      <div class="form-group">
+        <label>昵称</label>
+        <input type="text" name="nickname" class="form-control" th:value="${member.nickname}"/>
+      </div>
+      <div class="form-group">
+        <label>邮箱</label>
+        <input type="email" name="email" class="form-control" th:value="${member.email}"/>
+      </div>
+      <div class="form-group">
+        <label>手机</label>
+        <input type="text" name="phone" class="form-control" th:value="${member.phone}"/>
+      </div>
+      <div class="form-group">
+        <label>个人简介</label>
+        <textarea name="description" class="form-control" rows="3" th:text="${member.description}"></textarea>
+      </div>
+      <button type="submit" class="btn btn-primary">保存</button>
+    </form>
+  </div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:inline="javascript">
+  var csrfToken = [[${_csrf.token}]];
+  var csrfParam = [[${_csrf.parameterName}]];
+  $("#avatarBtn").click(function(e){ e.preventDefault(); $("#avatarFile").click(); });
+  $("#avatarFile").change(function(){
+    var file = this.files[0];
+    if(!file) return;
+    var formData = new FormData();
+    formData.append("avatar", file);
+    formData.append(csrfParam, csrfToken);
+    $.ajax({
+      url: "/setting/avatar", type:"POST", data:formData,
+      processData:false, contentType:false,
+      success: function(res){
+        if(res.errcode===0) { $("#avatarPreview").attr("src", res.data); }
+        else alert(res.message);
+      }
+    });
+  });
+</script>
+</body>
+</html>

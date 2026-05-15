@@ -1,0 +1,324 @@
+package com.dockit.domain.book.service.impl;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
+import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
+import com.dockit.common.constant.DocKitConst;
+import com.dockit.common.exception.BusinessException;
+import com.dockit.common.result.ResultCode;
+import com.dockit.domain.book.entity.Book;
+import com.dockit.domain.book.entity.BookMember;
+import com.dockit.domain.book.mapper.BookMapper;
+import com.dockit.domain.book.mapper.BookMemberMapper;
+import com.dockit.domain.book.service.BookService;
+import com.dockit.domain.document.entity.Document;
+import com.dockit.domain.document.mapper.DocumentMapper;
+import com.dockit.domain.member.entity.Member;
+import com.dockit.domain.member.mapper.MemberMapper;
+import com.dockit.infra.markdown.MarkdownService;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.cache.annotation.CacheEvict;
+import org.springframework.cache.annotation.Cacheable;
+import org.springframework.scheduling.annotation.Async;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
+
+import java.time.LocalDateTime;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.stream.Collectors;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements BookService {
+
+    private final BookMemberMapper bookMemberMapper;
+    private final DocumentMapper documentMapper;
+    private final MemberMapper memberMapper;
+    private final MarkdownService markdownService;
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Book createBook(Long memberId, String bookName, String identify,
+                           String description, String editor, Integer privatelyOwned) {
+        if (!StringUtils.hasText(identify)) {
+            identify = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        }
+        if (this.count(new LambdaQueryWrapper<Book>().eq(Book::getIdentify, identify)) > 0) {
+            throw new BusinessException(ResultCode.BOOK_IDENTIFY_EXISTS);
+        }
+        Book book = new Book();
+        book.setBookName(bookName);
+        book.setIdentify(identify);
+        book.setOwnerId(memberId);
+        book.setDescription(description != null ? description : "");
+        book.setEditor(editor != null ? editor : "markdown");
+        book.setPrivatelyOwned(privatelyOwned != null ? privatelyOwned : 0);
+        book.setTheme("default");
+        book.setCommentStatus("open");
+        book.setDocCount(0);
+        book.setVersion(System.currentTimeMillis());
+        this.save(book);
+
+        // 创建者自动加入知识库（角色=创建者）
+        BookMember bm = new BookMember();
+        bm.setBookId(book.getId());
+        bm.setMemberId(memberId);
+        bm.setRoleId(DocKitConst.BOOK_ROLE_FOUNDER);
+        bookMemberMapper.insert(bm);
+        return book;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(value = "book:detail", key = "#identify")
+    public void updateBook(Long memberId, String identify, Book updateData) {
+        Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_ADMIN);
+        if (StringUtils.hasText(updateData.getBookName())) book.setBookName(updateData.getBookName());
+        if (StringUtils.hasText(updateData.getDescription())) book.setDescription(updateData.getDescription());
+        if (updateData.getPrivatelyOwned() != null) book.setPrivatelyOwned(updateData.getPrivatelyOwned());
+        if (StringUtils.hasText(updateData.getCommentStatus())) book.setCommentStatus(updateData.getCommentStatus());
+        if (StringUtils.hasText(updateData.getTheme())) book.setTheme(updateData.getTheme());
+        if (StringUtils.hasText(updateData.getEditor())) book.setEditor(updateData.getEditor());
+        if (updateData.getAutoRelease() != null) book.setAutoRelease(updateData.getAutoRelease());
+        if (updateData.getAutoSave() != null) book.setAutoSave(updateData.getAutoSave());
+        if (updateData.getHistoryCount() != null) book.setHistoryCount(updateData.getHistoryCount());
+        if (StringUtils.hasText(updateData.getLabel())) book.setLabel(updateData.getLabel());
+        if (updateData.getIsDownload() != null) book.setIsDownload(updateData.getIsDownload());
+        if (updateData.getIsEnableShare() != null) book.setIsEnableShare(updateData.getIsEnableShare());
+        if (updateData.getIsUseFirstDocument() != null) book.setIsUseFirstDocument(updateData.getIsUseFirstDocument());
+        if (StringUtils.hasText(updateData.getPublisher())) book.setPublisher(updateData.getPublisher());
+        if (updateData.getPrintState() != null) book.setPrintState(updateData.getPrintState());
+        if (updateData.getItemId() != null) book.setItemId(updateData.getItemId());
+        book.setVersion(System.currentTimeMillis());
+        this.updateById(book);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void deleteBook(Long memberId, String identify) {
+        Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_FOUNDER);
+        book.setIsDeleted(1);
+        this.updateById(book);
+    }
+
+    @Override
+    @Cacheable(value = "book:detail", key = "#identify")
+    public Book getByIdentify(String identify) {
+        Book book = this.getOne(new LambdaQueryWrapper<Book>().eq(Book::getIdentify, identify));
+        if (book == null) throw new BusinessException(ResultCode.BOOK_NOT_FOUND);
+        return book;
+    }
+
+    @Override
+    public IPage<Book> listPublicBooks(int page, int size, String keyword, Long itemId) {
+        LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<Book>()
+                .eq(Book::getPrivatelyOwned, 0);
+        if (StringUtils.hasText(keyword)) {
+            q.and(w -> w.like(Book::getBookName, keyword).or().like(Book::getDescription, keyword));
+        }
+        if (itemId != null && itemId > 0) {
+            q.eq(Book::getItemId, itemId);
+        }
+        q.orderByDesc(Book::getCreateTime);
+        IPage<Book> result = this.page(new Page<>(page, size), q);
+        enrichBookOwnerNames(result.getRecords());
+        return result;
+    }
+
+    @Override
+    public IPage<Book> listMyBooks(Long memberId, int page, int size) {
+        // 查出我参与的所有知识库ID
+        List<BookMember> bms = bookMemberMapper.selectList(
+                new LambdaQueryWrapper<BookMember>().eq(BookMember::getMemberId, memberId));
+        if (bms.isEmpty()) return new Page<>();
+        Map<Long, Integer> bookRoleMap = bms.stream()
+                .collect(Collectors.toMap(BookMember::getBookId, BookMember::getRoleId, (a, b) -> a));
+        List<Long> bookIds = bms.stream().map(BookMember::getBookId).toList();
+        IPage<Book> result = this.page(new Page<>(page, size),
+                new LambdaQueryWrapper<Book>().in(Book::getBookId, bookIds).orderByDesc(Book::getCreateTime));
+        enrichBookOwnerNames(result.getRecords());
+        result.getRecords().forEach(b -> b.setRoleId(bookRoleMap.getOrDefault(b.getId(), 3)));
+        return result;
+    }
+
+    /** 为书籍填充创建者账号等信息 */
+    @Override
+    public void enrichBook(Book book) {
+        if (book == null) return;
+        enrichBookOwnerNames(java.util.List.of(book));
+    }
+
+    /** 批量填充书籍的创建者账号 */
+    private void enrichBookOwnerNames(List<Book> books) {
+        if (books == null || books.isEmpty()) return;
+        List<Long> ownerIds = books.stream().map(Book::getOwnerId).filter(id -> id != null).distinct().toList();
+        if (ownerIds.isEmpty()) return;
+        List<Member> owners = memberMapper.selectBatchIds(ownerIds);
+        Map<Long, String> idToAccount = owners.stream()
+                .collect(Collectors.toMap(Member::getId, Member::getAccount));
+        books.forEach(b -> b.setCreateName(idToAccount.getOrDefault(b.getOwnerId(), "")));
+    }
+
+    @Override
+    @Async("documentReleaseExecutor")
+    public void releaseBook(Long memberId, String identify) {
+        Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_ADMIN);
+        List<Document> docs = documentMapper.findByBookId(book.getId());
+        for (Document doc : docs) {
+            if (StringUtils.hasText(doc.getMarkdown())) {
+                doc.setRelease(markdownService.render(doc.getMarkdown()));
+                doc.setVersion(System.currentTimeMillis());
+                documentMapper.updateById(doc);
+            }
+        }
+        log.info("[知识库发布完成] identify={}, docs={}", identify, docs.size());
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void addMember(Long memberId, String identify, Long targetMemberId, Integer roleId) {
+        Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_ADMIN);
+        if (bookMemberMapper.findRole(book.getId(), targetMemberId) != null) {
+            throw new BusinessException(ResultCode.BOOK_MEMBER_EXISTS);
+        }
+        BookMember bm = new BookMember();
+        bm.setBookId(book.getId());
+        bm.setMemberId(targetMemberId);
+        bm.setRoleId(roleId != null ? roleId : DocKitConst.BOOK_ROLE_OBSERVER);
+        bookMemberMapper.insert(bm);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void removeMember(Long memberId, String identify, Long targetMemberId) {
+        Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_ADMIN);
+        bookMemberMapper.delete(new LambdaQueryWrapper<BookMember>()
+                .eq(BookMember::getBookId, book.getId())
+                .eq(BookMember::getMemberId, targetMemberId));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void changeMemberRole(Long memberId, String identify, Long targetMemberId, Integer roleId) {
+        Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_ADMIN);
+        BookMember bm = bookMemberMapper.selectOne(new LambdaQueryWrapper<BookMember>()
+                .eq(BookMember::getBookId, book.getId())
+                .eq(BookMember::getMemberId, targetMemberId));
+        if (bm == null) throw new BusinessException(ResultCode.NOT_FOUND);
+        bm.setRoleId(roleId);
+        bookMemberMapper.updateById(bm);
+    }
+
+    @Override
+    public List<BookMember> getMembers(String identify) {
+        Book book = getByIdentify(identify);
+        return bookMemberMapper.selectList(
+                new LambdaQueryWrapper<BookMember>().eq(BookMember::getBookId, book.getId()));
+    }
+
+    @Override
+    public Integer getMemberRole(Long memberId, String identify) {
+        Book book = this.getOne(new LambdaQueryWrapper<Book>().eq(Book::getIdentify, identify));
+        if (book == null) return null;
+        return bookMemberMapper.findRole(book.getId(), memberId);
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public void sortDocuments(String identify, List<Long> docIds, List<Long> parentIds, List<Integer> sorts) {
+        Book book = getByIdentify(identify);
+        for (int i = 0; i < docIds.size(); i++) {
+            Document doc = documentMapper.selectById(docIds.get(i));
+            if (doc != null && doc.getBookId().equals(book.getId())) {
+                doc.setParentId(parentIds.get(i));
+                doc.setOrderSort(sorts.get(i));
+                documentMapper.updateById(doc);
+            }
+        }
+    }
+
+    @Override
+    @CacheEvict(value = "book:detail", key = "#identify")
+    public void updateCover(Long memberId, String identify, String coverPath) {
+        Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_ADMIN);
+        book.setCover(coverPath);
+        this.updateById(book);
+    }
+
+    // ==================== 内部工具 ====================
+
+    private Book getAndCheckPermission(Long memberId, String identify, int minRole) {
+        Book book = getByIdentify(identify);
+        Integer role = bookMemberMapper.findRole(book.getId(), memberId);
+        if (role == null || role > minRole) {
+            throw new BusinessException(ResultCode.BOOK_ACCESS_DENIED);
+        }
+        return book;
+    }
+
+    @Override
+    public java.util.List<Book> listByItemset(Long itemsetId) {
+        return this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
+                .eq(Book::getItemId, itemsetId)
+                .eq(Book::getPrivatelyOwned, 0)
+                .orderByDesc(Book::getCreateTime));
+    }
+
+    @Override
+    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+    public void transferBook(Long memberId, String identify, String targetAccount) {
+        Book book = this.getOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
+                .eq(Book::getIdentify, identify));
+        if (book == null) throw new com.dockit.common.exception.BusinessException(com.dockit.common.result.ResultCode.NOT_FOUND);
+        // 验证当前用户是创建者
+        com.dockit.domain.member.entity.Member currentMember = memberMapper.selectById(memberId);
+        if (currentMember == null) throw new com.dockit.common.exception.BusinessException(com.dockit.common.result.ResultCode.FORBIDDEN);
+        // 查找目标用户
+        com.dockit.domain.member.entity.Member target = memberMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.dockit.domain.member.entity.Member>()
+                        .eq(com.dockit.domain.member.entity.Member::getAccount, targetAccount));
+        if (target == null) throw new com.dockit.common.exception.BusinessException("用户不存在");
+        // 修改书的memberId
+        book.setMemberId(target.getId().intValue());
+        this.updateById(book);
+        // 更新关系：原创建者变为管理员，新创建者升为创建者
+        bookMemberMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<com.dockit.domain.book.entity.BookMember>()
+                .eq(com.dockit.domain.book.entity.BookMember::getBookId, book.getId())
+                .eq(com.dockit.domain.book.entity.BookMember::getMemberId, memberId)
+                .set(com.dockit.domain.book.entity.BookMember::getRoleId, 1));
+        // 目标用户已经是成员则升级，否则新增
+        com.dockit.domain.book.entity.BookMember existing = bookMemberMapper.selectOne(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.dockit.domain.book.entity.BookMember>()
+                        .eq(com.dockit.domain.book.entity.BookMember::getBookId, book.getId())
+                        .eq(com.dockit.domain.book.entity.BookMember::getMemberId, target.getId()));
+        if (existing != null) {
+            existing.setRoleId(0);
+            bookMemberMapper.updateById(existing);
+        } else {
+            com.dockit.domain.book.entity.BookMember bm = new com.dockit.domain.book.entity.BookMember();
+            bm.setBookId(book.getId());
+            bm.setMemberId(target.getId());
+            bm.setRoleId(0);
+            bookMemberMapper.insert(bm);
+        }
+    }
+
+    @Override
+    public IPage<Book> listByLabel(String labelName, int page, int size, Long memberId) {
+        LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<Book>()
+                .like(Book::getLabel, labelName)
+                .eq(Book::getPrivatelyOwned, 0)
+                .eq(Book::getStatus, 0)
+                .orderByDesc(Book::getOrderIndex)
+                .orderByDesc(Book::getBookId);
+        IPage<Book> result = this.page(new Page<>(page, size), q);
+        enrichBookOwnerNames(result.getRecords());
+        return result;
+    }
+}

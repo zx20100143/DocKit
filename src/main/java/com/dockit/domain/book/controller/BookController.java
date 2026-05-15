@@ -1,0 +1,234 @@
+package com.dockit.domain.book.controller;
+
+import com.baomidou.mybatisplus.core.metadata.IPage;
+import com.dockit.common.result.R;
+import com.dockit.domain.book.entity.Book;
+import com.dockit.domain.book.entity.BookMember;
+import com.dockit.domain.book.service.BookService;
+import com.dockit.domain.itemset.entity.Itemset;
+import com.dockit.domain.itemset.service.ItemsetService;
+import com.dockit.infra.storage.FileStorageService;
+import com.dockit.security.DocKitUserDetails;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+
+import java.util.List;
+
+/**
+ * 知识库管理控制器 - 对应 Go BookController
+ */
+@Slf4j
+@Controller
+@RequiredArgsConstructor
+public class BookController {
+
+    private final BookService bookService;
+    private final FileStorageService fileStorageService;
+    private final ItemsetService itemsetService;
+
+    /** GET /book/list - 知识库列表（公开） */
+    @GetMapping("/book/list")
+    public String list(@RequestParam(defaultValue = "1") int page,
+                       @RequestParam(defaultValue = "") String keyword,
+                       Model model) {
+        IPage<Book> books = bookService.listPublicBooks(page, 12, keyword, null);
+        model.addAttribute("books", books);
+        model.addAttribute("keyword", keyword);
+        return "book/list";
+    }
+
+    /** GET /book/mine - 我的知识库 */
+    @GetMapping("/book/mine")
+    public String mine(@AuthenticationPrincipal DocKitUserDetails userDetails,
+                       @RequestParam(defaultValue = "1") int page, Model model) {
+        IPage<Book> books = bookService.listMyBooks(userDetails.getMember().getId(), page, 12);
+        model.addAttribute("books", books);
+        return "book/mine";
+    }
+
+    /** GET /book/create - 新建知识库页面 */
+    @GetMapping("/book/create")
+    public String createPage() {
+        return "book/create";
+    }
+
+    /** POST /book/create - 创建知识库 */
+    @PostMapping("/book/create")
+    public String create(@AuthenticationPrincipal DocKitUserDetails userDetails,
+                         @RequestParam String bookName,
+                         @RequestParam(required = false) String identify,
+                         @RequestParam(required = false) String description,
+                         @RequestParam(defaultValue = "markdown") String editor,
+                         @RequestParam(defaultValue = "0") Integer privatelyOwned,
+                         RedirectAttributes ra) {
+        try {
+            Book book = bookService.createBook(userDetails.getMember().getId(),
+                    bookName, identify, description, editor, privatelyOwned);
+            return "redirect:/books/" + book.getIdentify() + "/setting";
+        } catch (Exception e) {
+            ra.addFlashAttribute("error", e.getMessage());
+            return "redirect:/book/create";
+        }
+    }
+
+    /** GET /books/{identify}/dashboard - 知识库概要页 */
+    @GetMapping("/books/{identify}/dashboard")
+    public String dashboard(@PathVariable String identify,
+                            @AuthenticationPrincipal DocKitUserDetails userDetails,
+                            Model model) {
+        Book book = bookService.getByIdentify(identify);
+        Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
+        if (role == null || role > 1) return "redirect:/error/403";
+        bookService.enrichBook(book);
+        model.addAttribute("book", book);
+        model.addAttribute("role", role);
+        return "book/dashboard";
+    }
+
+    /** GET /books/{identify}/setting - 知识库设置 */
+    @GetMapping("/books/{identify}/setting")
+    public String setting(@PathVariable String identify,
+                          @AuthenticationPrincipal DocKitUserDetails userDetails,
+                          Model model) {
+        Book book = bookService.getByIdentify(identify);
+        Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
+        if (role == null || role > 1) return "redirect:/error/403";
+        model.addAttribute("book", book);
+        model.addAttribute("role", role);
+        // 传入当前项目空间
+        if (book.getItemId() != null && book.getItemId() > 0) {
+            Itemset itemset = itemsetService.getById(book.getItemId());
+            model.addAttribute("currentItem", itemset);
+        }
+        return "book/setting";
+    }
+
+    /** POST /books/{identify}/setting - 更新知识库设置 */
+    @PostMapping("/books/{identify}/setting")
+    @ResponseBody
+    public R<Void> settingUpdate(@PathVariable String identify,
+                                 @AuthenticationPrincipal DocKitUserDetails userDetails,
+                                 @RequestParam(required = false) String bookName,
+                                 @RequestParam(required = false) String description,
+                                 @RequestParam(required = false) String editor,
+                                 @RequestParam(required = false) Integer privatelyOwned,
+                                 @RequestParam(required = false) Integer autoRelease,
+                                 @RequestParam(required = false) Integer isDownload,
+                                 @RequestParam(required = false) String commentStatus,
+                                 @RequestParam(required = false) Integer historyCount,
+                                 @RequestParam(required = false) String publisher,
+                                 @RequestParam(required = false) Integer isEnableShare,
+                                 @RequestParam(required = false) Integer isUseFirstDocument,
+                                 @RequestParam(required = false) Integer autoSave,
+                                 @RequestParam(required = false) Integer printState,
+                                 @RequestParam(required = false) Integer itemId) {
+        try {
+            Book updateData = new Book();
+            updateData.setBookName(bookName);
+            updateData.setDescription(description);
+            updateData.setEditor(editor);
+            if (privatelyOwned != null) updateData.setPrivatelyOwned(privatelyOwned);
+            if (autoRelease != null) updateData.setAutoRelease(autoRelease);
+            if (isDownload != null) updateData.setIsDownload(isDownload);
+            if (commentStatus != null) updateData.setCommentStatus(commentStatus);
+            if (historyCount != null) updateData.setHistoryCount(historyCount);
+            if (publisher != null) updateData.setPublisher(publisher);
+            if (isEnableShare != null) updateData.setIsEnableShare(isEnableShare);
+            if (isUseFirstDocument != null) updateData.setIsUseFirstDocument(isUseFirstDocument);
+            if (autoSave != null) updateData.setAutoSave(autoSave);
+            if (printState != null) updateData.setPrintState(printState);
+            if (itemId != null) updateData.setItemId(itemId);
+            bookService.updateBook(userDetails.getMember().getId(), identify, updateData);
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
+    /** POST /books/{identify}/release - 发布知识库 */
+    @PostMapping("/books/{identify}/release")
+    @ResponseBody
+    public R<Void> release(@PathVariable String identify,
+                           @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        bookService.releaseBook(userDetails.getMember().getId(), identify);
+        return R.ok();
+    }
+
+    /** POST /books/{identify}/book_delete - 删除知识库 */
+    @PostMapping("/books/{identify}/book_delete")
+    @ResponseBody
+    public R<Void> delete(@PathVariable String identify,
+                          @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        try {
+            bookService.deleteBook(userDetails.getMember().getId(), identify);
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
+    /** GET /books/{identify}/teams - 知识库团队 */
+    @GetMapping("/books/{identify}/teams")
+    public String teams(@PathVariable String identify,
+                        @AuthenticationPrincipal DocKitUserDetails userDetails,
+                        Model model) {
+        Book book = bookService.getByIdentify(identify);
+        Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
+        if (role == null || role > 1) return "redirect:/error/403";
+        model.addAttribute("book", book);
+        model.addAttribute("role", role);
+        return "book/teams";
+    }
+
+    /** POST /books/{identify}/cover - 上传封面 */
+    @PostMapping("/books/{identify}/cover")
+    @ResponseBody
+    public R<String> uploadCover(@PathVariable String identify,
+                                 @RequestParam MultipartFile cover,
+                                 @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        try {
+            String path = fileStorageService.saveAttachment(cover, 0L);
+            bookService.updateCover(userDetails.getMember().getId(), identify, path);
+            return R.ok(path);
+        } catch (Exception e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
+    /** POST /books/{identify}/privately_owned - 切换公开/私有 */
+    @PostMapping("/books/{identify}/privately_owned")
+    @ResponseBody
+    public R<Void> privatelyOwned(@PathVariable String identify,
+                                  @RequestParam String status,
+                                  @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        try {
+            // status="close" 转为私有(1)，status="open" 转为公开(0)
+            Book updateData = new Book();
+            updateData.setPrivatelyOwned("close".equals(status) ? 1 : 0);
+            bookService.updateBook(userDetails.getMember().getId(), identify, updateData);
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
+    /** POST /books/{identify}/transfer - 转让项目 */
+    @PostMapping("/books/{identify}/transfer")
+    @ResponseBody
+    public R<Void> transfer(@PathVariable String identify,
+                            @RequestParam String account,
+                            @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        try {
+            bookService.transferBook(userDetails.getMember().getId(), identify, account);
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail(e.getMessage());
+        }
+    }
+}

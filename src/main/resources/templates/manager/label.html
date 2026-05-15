@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>标签管理 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">标签管理</strong>
+                        <button type="button" class="btn btn-success btn-sm pull-right"
+                                data-toggle="modal" data-target="#addLabelModal">
+                            <i class="fa fa-plus"></i> 添加标签
+                        </button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <table class="table table-bordered table-hover table-striped">
+                        <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>标签名称</th>
+                            <th>使用数量</th>
+                            <th width="100">操作</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:each="lbl : ${labels}">
+                            <td th:text="${lbl.id}"></td>
+                            <td th:text="${lbl.labelName}"></td>
+                            <td th:text="${lbl.bookCount != null ? lbl.bookCount : 0}"></td>
+                            <td>
+                                <button class="btn btn-xs btn-danger btn-delete-label" th:data-id="${lbl.id}" th:data-name="${lbl.labelName}">
+                                    <i class="fa fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                        <tr th:if="${#lists.isEmpty(labels)}">
+                            <td colspan="4" class="text-center">暂无标签</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</div>
+<!-- 添加标签弹窗 -->
+<div class="modal fade" id="addLabelModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">添加标签</h4>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label>标签名称</label>
+                    <input type="text" id="labelName" class="form-control" placeholder="标签名称"/>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnCreateLabel">添加</button>
+            </div>
+        </div>
+    </div>
+</div>
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
+<script>
+var csrf = $("meta[name='_csrf']").attr("content");
+$('#btnCreateLabel').click(function(){
+    var name = $('#labelName').val().trim();
+    if(!name) { layer.msg('请输入标签名称', {icon:2}); return; }
+    $.post('/manager/label/create', {labelName: name, _csrf: csrf}, function(r){
+        if(r.errcode === 0) location.reload(); else layer.msg(r.message||'创建失败', {icon:2});
+    });
+});
+$('.btn-delete-label').click(function(){
+    var id=$(this).data('id'), name=$(this).data('name');
+    if(!confirm('确认删除标签 "'+name+'" ?')) return;
+    $.post('/manager/label/delete', {labelId: id, _csrf: csrf}, function(r){
+        if(r.errcode === 0) location.reload(); else layer.msg(r.message||'删除失败', {icon:2});
+    });
+});
+</script>
+</body>
+</html>

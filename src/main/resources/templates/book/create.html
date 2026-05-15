@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>新建项目 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row" style="max-width:680px;margin:30px auto">
+            <h3>新建项目</h3>
+            <div th:if="${error}" class="alert alert-danger" th:text="${error}"></div>
+            <form th:action="@{/book/create}" method="post" id="createBookForm">
+                <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+                <div class="form-group">
+                    <label>项目名称 <span class="text-danger">*</span></label>
+                    <input type="text" name="bookName" class="form-control" placeholder="请输入项目名称" required/>
+                </div>
+                <div class="form-group">
+                    <label>唯一标识</label>
+                    <input type="text" name="identify" class="form-control" placeholder="字母/数字/连字符，不填则自动生成"/>
+                </div>
+                <div class="form-group">
+                    <label>简介</label>
+                    <textarea name="description" class="form-control" rows="4" placeholder="项目简介（可选）"></textarea>
+                </div>
+                <div class="form-group">
+                    <label>编辑器</label>
+                    <select name="editor" class="form-control">
+                        <option value="markdown">Markdown</option>
+                        <option value="cherry_markdown">Cherry Markdown</option>
+                        <option value="html">富文本编辑器</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>访问权限</label>
+                    <select name="privatelyOwned" class="form-control">
+                        <option value="0">公开</option>
+                        <option value="1">私密</option>
+                    </select>
+                </div>
+                <div class="form-group" style="margin-top:30px">
+                    <button type="submit" class="btn btn-primary">创建项目</button>
+                    <a th:href="@{/book/mine}" class="btn btn-default" style="margin-left:10px">取消</a>
+                </div>
+            </form>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

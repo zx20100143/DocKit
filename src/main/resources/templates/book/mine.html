@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>我的项目 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader manual-container">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="page-left">
+                <ul class="menu">
+                    <li class="active"><a href="/book/mine" class="item"><i class="fa fa-sitemap" aria-hidden="true"></i> 我的项目</a></li>
+                    <li><a href="/manage/blogs" class="item"><i class="fa fa-file" aria-hidden="true"></i> 我的文章</a></li>
+                </ul>
+            </div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">项目列表</strong>
+                        <a th:href="@{/book/create}" class="btn btn-success btn-sm pull-right">添加项目</a>
+                        <button type="button" class="btn btn-primary btn-sm pull-right" style="margin-right:5px"
+                                data-toggle="modal" data-target="#importBookModal">导入项目</button>
+                    </div>
+                </div>
+                <div class="box-body">
+                    <div class="book-list">
+                        <div th:if="${#lists.isEmpty(books.records)}" class="text-center" style="padding:40px 0">
+                            <span style="color:#999">暂无项目</span>
+                        </div>
+                        <div th:each="item : ${books.records}" class="list-item">
+                            <div class="book-title">
+                                <div class="pull-left">
+                                    <a th:href="@{/books/{id}/dashboard(id=${item.identify})}" title="项目概要">
+                                        <i th:class="${item.privatelyOwned == 0} ? 'fa fa-unlock' : 'fa fa-lock'" aria-hidden="true"></i>
+                                        <span th:text="${item.bookName}">书名</span>
+                                    </a>
+                                </div>
+                                <div class="pull-right">
+                                    <div class="btn-group">
+                                        <a th:href="@{/books/{id}/dashboard(id=${item.identify})}" class="btn btn-default btn-sm">设置</a>
+                                        <a href="javascript:;" class="btn btn-default btn-sm dropdown-toggle" data-toggle="dropdown" aria-expanded="false">
+                                            <span class="caret"></span>
+                                        </a>
+                                        <ul class="dropdown-menu dropdown-menu-right">
+                                            <li><a th:href="@{/books/{id}(id=${item.identify})}" target="_blank">阅读</a></li>
+                                            <li th:if="${item.roleId != null and item.roleId <= 2}">
+                                                <a th:href="@{/books/{id}/edit(id=${item.identify})}" target="_blank">编辑</a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="clearfix"></div>
+                            </div>
+                            <div class="desc-text">
+                                <a th:href="@{/books/{id}/dashboard(id=${item.identify})}"
+                                   th:if="${item.description != null and !#strings.isEmpty(item.description)}"
+                                   th:text="${item.description}"></a>
+                                <span th:unless="${item.description != null and !#strings.isEmpty(item.description)}">&nbsp;</span>
+                            </div>
+                            <div class="info">
+                                <span title="创建时间"><i class="fa fa-clock-o"></i> <span th:text="${#temporals.format(item.createTime, 'yyyy-MM-dd HH:mm:ss')}"></span></span>
+                                <span title="创建者"><i class="fa fa-user"></i> <span th:text="${item.createName ?: 'admin'}"></span></span>
+                                <span title="文档数量"><i class="fa fa-pie-chart"></i> <span th:text="${item.docCount ?: 0}"></span></span>
+                                <span title="我的角色"><i class="fa fa-user-secret"></i>
+                                    <span th:text="${item.roleId == 0 ? '创始人' : item.roleId == 1 ? '管理员' : item.roleId == 2 ? '编辑者' : '观察者'}"></span>
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 分页 -->
+                    <nav th:if="${books.pages > 1}" class="pagination-container">
+                        <ul class="pagination">
+                            <li th:classappend="${books.current <= 1} ? 'disabled'">
+                                <a th:href="@{/book/mine(page=1)}">首页</a></li>
+                            <li th:classappend="${books.current <= 1} ? 'disabled'">
+                                <a th:href="@{/book/mine(page=${books.current - 1})}">上一页</a></li>
+                            <li th:each="p : ${#numbers.sequence(1, books.pages)}"
+                                th:classappend="${p == books.current} ? 'active'">
+                                <a th:href="@{/book/mine(page=${p})}" th:text="${p}"></a></li>
+                            <li th:classappend="${books.current >= books.pages} ? 'disabled'">
+                                <a th:href="@{/book/mine(page=${books.current + 1})}">下一页</a></li>
+                            <li th:classappend="${books.current >= books.pages} ? 'disabled'">
+                                <a th:href="@{/book/mine(page=${books.pages})}">末页</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+<!-- 导入项目模态框 -->
+<div class="modal fade" id="importBookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">导入项目</h4>
+            </div>
+            <div class="modal-body">
+                <p>请选择要导入的文件（支持zip格式）</p>
+                <input type="file" id="importFile" accept=".zip">
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnImport">导入</button>
+            </div>
+        </div>
+    </div>
+</div>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+</body>
+</html>

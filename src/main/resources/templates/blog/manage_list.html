@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>我的文章 - DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div class="page-left">
+                <ul class="menu">
+                    <li><a href="/book/mine" class="item"><i class="fa fa-sitemap" aria-hidden="true"></i> 我的项目</a></li>
+                    <li class="active"><a href="/manage/blogs" class="item"><i class="fa fa-file" aria-hidden="true"></i> 我的文章</a></li>
+                </ul>
+            </div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">文章列表</strong>
+                        <a href="/manage/blogs/setting" class="btn btn-success btn-sm pull-right"><i class="fa fa-plus"></i> 添加文章</a>
+                    </div>
+                </div>
+                <div class="box-body" id="blogList">
+                    <div class="ui items">
+                        <div th:each="item : ${blogs.records}" class="item blog-item">
+                            <div class="content">
+                                <a class="header" th:href="@{/blogs/{id}(id=${item.blogId})}" target="_blank"
+                                   th:text="${item.blogTitle}"></a>
+                                <div class="description">
+                                    <p class="line-clamp" th:text="${item.blogExcerpt != null ? item.blogExcerpt : ''}">&nbsp;</p>
+                                </div>
+                                <div class="extra">
+                                    <div>
+                                        <div class="ui horizontal small list">
+                                            <div class="item">
+                                                <i class="fa fa-clock-o"></i>
+                                                <span th:text="${item.modifyTime != null ? #temporals.format(item.modifyTime, 'yyyy-MM-dd HH:mm:ss') : ''}"></span>
+                                            </div>
+                                            <div class="item">
+                                                <a th:href="@{/manage/blogs/edit/{id}(id=${item.blogId})}" target="_blank">
+                                                    <i class="fa fa-edit"></i> 编辑
+                                                </a>
+                                            </div>
+                                            <div class="item">
+                                                <a class="delete-btn" th:data-id="${item.blogId}" href="javascript:;">
+                                                    <i class="fa fa-trash"></i> 删除
+                                                </a>
+                                            </div>
+                                            <div class="item">
+                                                <a th:href="@{/manage/blogs/{id}/setting(id=${item.blogId})}" class="setting-btn">
+                                                    <i class="fa fa-gear"></i> 设置
+                                                </a>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div th:if="${blogs.records.isEmpty()}" class="text-center">暂无文章</div>
+                    </div>
+                    <nav class="pagination-container" th:if="${blogs.pages > 1}">
+                        <ul class="pagination">
+                            <li th:classappend="${blogs.current == 1} ? 'disabled'"><a th:href="@{/manage/blogs(page=1)}">首页</a></li>
+                            <li th:classappend="${blogs.current == 1} ? 'disabled'"><a th:href="@{/manage/blogs(page=${blogs.current - 1})}">上一页</a></li>
+                            <li th:each="i : ${#numbers.sequence(1, blogs.pages)}" th:classappend="${i == blogs.current} ? 'active'">
+                                <a th:href="@{/manage/blogs(page=${i})}" th:text="${i}"></a>
+                            </li>
+                            <li th:classappend="${blogs.current == blogs.pages} ? 'disabled'"><a th:href="@{/manage/blogs(page=${blogs.current + 1})}">下一页</a></li>
+                            <li th:classappend="${blogs.current == blogs.pages} ? 'disabled'"><a th:href="@{/manage/blogs(page=${blogs.pages})}">末页</a></li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+    <footer th:replace="~{fragments/footer :: footer}"></footer>
+</div>
+
+<!-- 删除确认弹框 -->
+<div class="modal fade" id="deleteBlogModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">删除文章</h4>
+            </div>
+            <div class="modal-body">
+                <span>您确定要删除该文章吗？</span>
+                <p class="text error-message">删除后不可恢复，请谨慎操作！</p>
+            </div>
+            <div class="modal-footer">
+                <span id="delete-error-msg" class="error-message"></span>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" id="btnConfirmDelete" class="btn btn-danger">确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script>
+var csrf = $("meta[name='_csrf']").attr("content");
+var deleteBlogId = null;
+$(document).on("click", ".delete-btn", function() {
+    deleteBlogId = $(this).data("id");
+    $("#deleteBlogModal").modal("show");
+});
+$("#btnConfirmDelete").on("click", function() {
+    if (!deleteBlogId) return;
+    var btn = $(this);
+    btn.prop("disabled", true).text("处理中...");
+    $.post("/manage/blogs/delete", {blogId: deleteBlogId, _csrf: csrf}, function(res) {
+        if (res.errcode === 0) {
+            location.reload();
+        } else {
+            $("#delete-error-msg").text(res.message);
+            btn.prop("disabled", false).text("确认删除");
+        }
+    });
+});
+</script>
+</body>
+</html>

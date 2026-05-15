@@ -1,0 +1,11 @@
+DocKit
+Copyright 2026 DocKit Authors (https://github.com/zx20100143/DocKit)
+
+This product is a derivative work of MinDoc (https://github.com/mindoc-org/mindoc),
+originally written in Go by the MinDoc Authors, licensed under the Apache License,
+Version 2.0. See the LICENSE file for the full license text.
+
+This Java reimplementation was independently developed and contains substantial
+original work beyond the scope of the original project.
+
+Portions Copyright (c) MinDoc Authors, licensed under Apache License 2.0.
