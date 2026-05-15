@@ -128,7 +128,7 @@
                     var d = res.data;
                     $("#noDataTip").hide();
                     $("#teamTable").show();
-                    var dt = d.createTime ? new Date(d.createTime).toLocaleString('zh-CN') : '';
+                    var dt = d.createTime ? d.createTime.replace('T', ' ').substring(0, 19) : '';
                     var row = '<tr data-id="' + d.teamId + '"><td>' + d.teamName + '</td><td>' + d.memberCount +
                         '</td><td>' + dt + '</td><td><button type="button" class="btn btn-danger btn-sm btn-del-team" data-id="' +
                         d.teamId + '">移除</button></td></tr>';
