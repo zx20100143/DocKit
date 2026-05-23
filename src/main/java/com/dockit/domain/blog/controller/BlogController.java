@@ -10,6 +10,7 @@ import com.dockit.domain.blog.service.BlogService;
 import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.member.mapper.MemberMapper;
 import com.dockit.security.DocKitUserDetails;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
@@ -52,8 +53,19 @@ public class BlogController {
     @GetMapping({"/blog/{id}", "/blogs/{id}"})
     public String detail(@PathVariable Long id,
                          @AuthenticationPrincipal DocKitUserDetails userDetails,
-                         Model model) {
+                         Model model, HttpServletRequest request) {
         Blog blog = blogService.getDetail(id);
+        // 密码保护文章检查：非作者非管理员且 session 未验证时显示密码输入页
+        if ("password".equals(blog.getBlogStatus())) {
+            boolean isAuthor = userDetails != null && blog.getMemberId().equals(userDetails.getMember().getId());
+            boolean isAdmin = userDetails != null && userDetails.getMember().getRole() <= 1;
+            String sessionKey = "blog:read:" + id;
+            boolean sessionVerified = request.getSession().getAttribute(sessionKey) != null;
+            if (!isAuthor && !isAdmin && !sessionVerified) {
+                model.addAttribute("blogId", id);
+                return "blog/password";
+            }
+        }
         model.addAttribute("blog", blog);
         Member author = memberMapper.selectById(blog.getMemberId());
         model.addAttribute("author", author);
@@ -64,6 +76,24 @@ public class BlogController {
             model.addAttribute("currentMemberId", userDetails.getMember().getMemberId());
         }
         return "blog/detail";
+    }
+
+    /** POST /blog/{id} - 验证文章访问密码 */
+    @PostMapping({"/blog/{id}", "/blogs/{id}"})
+    @ResponseBody
+    public R<?> checkBlogPassword(@PathVariable Long id,
+                                  @RequestParam(defaultValue = "") String password,
+                                  @AuthenticationPrincipal DocKitUserDetails userDetails,
+                                  HttpServletRequest request) {
+        Blog blog = blogService.getDetail(id);
+        if (!"password".equals(blog.getBlogStatus())) {
+            return R.ok();
+        }
+        if (blog.getPassword() != null && blog.getPassword().equals(password)) {
+            request.getSession().setAttribute("blog:read:" + id, id);
+            return R.ok();
+        }
+        return R.fail("密码错误");
     }
 
     /** 创建博客页面 */
