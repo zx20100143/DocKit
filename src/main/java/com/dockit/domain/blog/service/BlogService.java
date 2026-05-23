@@ -15,4 +15,8 @@ public interface BlogService extends IService<Blog> {
     /** 创建或更新文章设置（blogId=null 表示新建） */
     Blog saveBlogSetting(Long memberId, Long blogId, String title, String identify,
                          Integer blogType, String status, String password, String excerpt);
+    /** 上一篇（id小于当前，取最大） */
+    Blog getPrevious(Integer blogId);
+    /** 下一篇（id大于当前，取最小） */
+    Blog getNext(Integer blogId);
 }

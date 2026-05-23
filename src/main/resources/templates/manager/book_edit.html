@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <title>编辑项目 - Powered by DocKit</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/plugins/bootstrap-switch/css/bootstrap3/bootstrap-switch.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/select2/4.0.5/css/select2.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+</head>
+<body>
+<div class="manual-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="row">
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
+            <div class="page-right">
+                <div class="m-box">
+                    <div class="box-head">
+                        <strong class="box-title">项目设置</strong>
+                        <button type="button" class="btn btn-success btn-sm pull-right" data-toggle="modal" data-target="#transferBookModal">转让项目</button>
+                        <button th:if="${book.privatelyOwned == 0}" type="button" class="btn btn-danger btn-sm pull-right" data-toggle="modal" data-target="#changePrivatelyOwnedModal" style="margin-right:5px">转为私有</button>
+                        <button th:if="${book.privatelyOwned != 0}" type="button" class="btn btn-success btn-sm pull-right" data-toggle="modal" data-target="#changePrivatelyOwnedModal" style="margin-right:5px">转为公开</button>
+                        <button type="button" class="btn btn-danger btn-sm pull-right" data-toggle="modal" data-target="#deleteBookModal" style="margin-right:5px">删除项目</button>
+                        <div class="clearfix"></div>
+                    </div>
+                </div>
+                <div class="box-body" style="padding-right:200px">
+                    <div class="form-left">
+                        <form method="post" id="bookEditForm" th:action="@{/books/{id}/setting(id=${book.identify})}">
+                            <div class="form-group">
+                                <label>项目名称</label>
+                                <input type="text" class="form-control" name="bookName" th:value="${book.bookName}" placeholder="项目名称"/>
+                            </div>
+                            <div class="form-group">
+                                <label>项目标识</label>
+                                <input type="text" class="form-control" id="bookIdentifyUrl" disabled/>
+                            </div>
+                            <div class="form-group">
+                                <label>项目空间</label>
+                                <select class="js-data-example-ajax form-control" multiple="multiple" name="itemId">
+                                    <th:block th:if="${currentItem != null}">
+                                        <option th:value="${currentItem.itemId}" selected="selected" th:text="${currentItem.itemName}"></option>
+                                    </th:block>
+                                    <th:block th:if="${currentItem == null}">
+                                        <option value="0" selected="selected">默认项目空间</option>
+                                    </th:block>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>历史记录数量</label>
+                                <input type="text" class="form-control" name="historyCount" th:value="${book.historyCount ?: 0}" placeholder="历史记录数量"/>
+                                <p class="text">当开启文档历史时,该值会限制每个文档保存的历史数量</p>
+                            </div>
+                            <div class="form-group">
+                                <label>公司名称</label>
+                                <input type="text" class="form-control" name="publisher" th:value="${book.publisher}" placeholder="公司名称"/>
+                                <p class="text">导出文档PDF文档时显示的页脚</p>
+                            </div>
+                            <div class="form-group">
+                                <label>项目排序</label>
+                                <input type="number" class="form-control" name="orderIndex" th:value="${book.orderIndex ?: 0}" placeholder="项目排序"/>
+                                <p class="text">只能是数字，序号越大排序越靠前</p>
+                            </div>
+                            <div class="form-group">
+                                <label>项目描述</label>
+                                <textarea rows="3" class="form-control" name="description" style="height:90px" placeholder="项目描述" th:text="${book.description}"></textarea>
+                                <p class="text">描述信息不超过500个字符</p>
+                            </div>
+                            <div class="form-group">
+                                <label>项目标签</label>
+                                <input type="text" class="form-control" name="label" th:value="${book.label}" placeholder="项目标签"/>
+                                <p class="text">最多允许添加10个标签，多个标签请用";"分割</p>
+                            </div>
+                            <div class="form-group">
+                                <label>自动发布</label>
+                                <div class="controls">
+                                    <div class="switch switch-small" data-on="primary" data-off="info">
+                                        <input type="checkbox" id="sw_autoRelease" data-size="small" th:checked="${book.autoRelease != null and book.autoRelease == 1}"/>
+                                    </div>
+                                    <input type="hidden" name="autoRelease" id="val_autoRelease" th:value="${book.autoRelease ?: 0}"/>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>开启导出</label>
+                                <div class="controls">
+                                    <div class="switch switch-small" data-on="primary" data-off="info">
+                                        <input type="checkbox" id="sw_isDownload" data-size="small" th:checked="${book.isDownload != null and book.isDownload == 0}"/>
+                                    </div>
+                                    <input type="hidden" name="isDownload" id="val_isDownload" th:value="${book.isDownload ?: 1}"/>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>开启分享</label>
+                                <div class="controls">
+                                    <div class="switch switch-small" data-on="primary" data-off="info">
+                                        <input type="checkbox" id="sw_enableShare" data-size="small" th:checked="${book.isEnableShare != null and book.isEnableShare == 1}"/>
+                                    </div>
+                                    <input type="hidden" name="isEnableShare" id="val_isEnableShare" th:value="${book.isEnableShare ?: 0}"/>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <label>设置第一篇文档为默认首页</label>
+                                <div class="controls">
+                                    <div class="switch switch-small" data-on="primary" data-off="info">
+                                        <input type="checkbox" id="sw_isUseFirstDocument" data-size="small" th:checked="${book.isUseFirstDocument != null and book.isUseFirstDocument == 1}"/>
+                                    </div>
+                                    <input type="hidden" name="isUseFirstDocument" id="val_isUseFirstDocument" th:value="${book.isUseFirstDocument ?: 0}"/>
+                                </div>
+                            </div>
+                            <div class="form-group">
+                                <button type="submit" id="btnSaveBookInfo" class="btn btn-success">保存</button>
+                                <span id="form-error-message" class="error-message"></span>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="form-right">
+                        <img th:src="${book.cover != null && !#strings.isEmpty(book.cover)} ? ${book.cover} : '/static/images/book.jpg'"
+                             onerror="this.src='/static/images/book.jpg'"
+                             alt="封面" style="max-width:120px;border:1px solid #999" id="headimgurl"/>
+                    </div>
+                    <div class="clearfix"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+
+<!-- 切换公私有 Modal -->
+<div class="modal fade" id="changePrivatelyOwnedModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <form method="post" th:action="@{/books/{id}/privately_owned(id=${book.identify})}" id="changePrivatelyOwnedForm">
+            <input type="hidden" name="status" th:value="${book.privatelyOwned == 0 ? 'close' : 'open'}"/>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title" th:text="${book.privatelyOwned == 0 ? '转为私有' : '转为公开'}">切换私有</h4>
+                </div>
+                <div class="modal-body">
+                    <span th:if="${book.privatelyOwned == 0}" style="font-size:14px;font-weight:400">确认将项目设为私有吗？</span>
+                    <span th:if="${book.privatelyOwned != 0}" style="font-size:14px;font-weight:400">确认将项目设为公开吗？</span>
+                    <p></p>
+                    <p class="text error-message" th:if="${book.privatelyOwned == 0}">转为私有后，未经授权的用户将无法访问该项目</p>
+                    <p class="text error-message" th:if="${book.privatelyOwned != 0}">转为公开后，所有人都可以访问该项目</p>
+                </div>
+                <div class="modal-footer">
+                    <span class="error-message" id="form-error-message1"></span>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="submit" class="btn btn-primary" id="btnChangePrivatelyOwned">确认</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 删除项目 Modal -->
+<div class="modal fade" id="deleteBookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">删除项目</h4>
+            </div>
+            <div class="modal-body">
+                <span style="font-size:14px;font-weight:400">确认删除该项目吗？</span>
+                <p></p>
+                <p class="text error-message">删除项目后，该项目下的所有文档将被永久删除，不可恢复！</p>
+            </div>
+            <div class="modal-footer">
+                <span id="form-error-message2" class="error-message"></span>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-primary" id="btnConfirmDelete">确认删除</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 转让项目 Modal -->
+<div class="modal fade" id="transferBookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <form th:action="@{/books/{id}/transfer(id=${book.identify})}" method="post" id="transferBookForm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                    <h4 class="modal-title">转让项目</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="col-sm-2 control-label">接收人账号</label>
+                        <div class="col-sm-10">
+                            <input type="text" name="account" class="form-control" placeholder="接收人账号" id="receiveAccount" maxlength="50"/>
+                        </div>
+                    </div>
+                    <div class="clearfix"></div>
+                </div>
+                <div class="modal-footer">
+                    <span id="form-error-message3" class="error-message"></span>
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="submit" id="btnTransferBook" class="btn btn-primary">确认</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/bootstrap/plugins/bootstrap-switch/js/bootstrap-switch.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/select2.full.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/i18n/zh-CN.js}"></script>
+<script th:src="@{/static/js/jquery.form.js}"></script>
+<script th:src="@{/static/js/main.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
+<script th:inline="javascript">
+    var csrf = $("meta[name='_csrf']").attr("content");
+    var identify = [[${book.identify}]];
+    document.getElementById('bookIdentifyUrl').value = window.location.origin + '/docs/' + identify;
+
+    $("input[type=checkbox]").bootstrapSwitch();
+    function bindSwitch(swId, valId, invert) {
+        $('#' + swId).on('switchChange.bootstrapSwitch', function(e, state) {
+            $('#' + valId).val(invert ? (state ? 0 : 1) : (state ? 1 : 0));
+        });
+    }
+    bindSwitch('sw_autoRelease', 'val_autoRelease', false);
+    bindSwitch('sw_isDownload', 'val_isDownload', true);
+    bindSwitch('sw_enableShare', 'val_isEnableShare', false);
+    bindSwitch('sw_isUseFirstDocument', 'val_isUseFirstDocument', false);
+
+    $('.js-data-example-ajax').select2({
+        language: "zh-CN",
+        minimumInputLength: 1,
+        minimumResultsForSearch: Infinity,
+        maximumSelectionLength: 1,
+        width: "100%",
+        ajax: {
+            url: '/items/search',
+            dataType: 'json',
+            data: function(params) { return { q: params.term, page: params.page }; },
+            processResults: function(data) { return { results: data.data.results }; }
+        }
+    });
+
+    $("#bookEditForm").ajaxForm({
+        beforeSubmit: function() { $("#btnSaveBookInfo").button("loading"); },
+        data: { _csrf: csrf },
+        success: function(res) {
+            if (res.errcode === 0) {
+                showSuccess("保存成功", "#form-error-message");
+            } else {
+                showError(res.message || "保存失败", "#form-error-message");
+            }
+            $("#btnSaveBookInfo").button("reset");
+        },
+        error: function() {
+            showError("网络错误", "#form-error-message");
+            $("#btnSaveBookInfo").button("reset");
+        }
+    });
+
+    $("#changePrivatelyOwnedForm").ajaxForm({
+        beforeSubmit: function() { $("#btnChangePrivatelyOwned").button("loading"); },
+        data: { _csrf: csrf },
+        success: function(res) {
+            if (res.errcode === 0) {
+                window.location.reload();
+            } else {
+                showError(res.message, "#form-error-message1");
+                $("#btnChangePrivatelyOwned").button("reset");
+            }
+        },
+        error: function() {
+            showError("网络错误", "#form-error-message1");
+            $("#btnChangePrivatelyOwned").button("reset");
+        }
+    });
+
+    $("#btnConfirmDelete").on("click", function() {
+        $.post("/books/" + identify + "/book_delete", { _csrf: csrf }, function(r) {
+            if (r.errcode === 0) {
+                window.location.href = "/manager/books";
+            } else {
+                showError(r.message || "删除失败", "#form-error-message2");
+            }
+        });
+    });
+
+    $("#transferBookForm").ajaxForm({
+        beforeSubmit: function() { $("#btnTransferBook").button("loading"); },
+        data: { _csrf: csrf },
+        success: function(res) {
+            if (res.errcode === 0) {
+                window.location.href = "/manager/books";
+            } else {
+                showError(res.message || "转让失败", "#form-error-message3");
+                $("#btnTransferBook").button("reset");
+            }
+        },
+        error: function() {
+            showError("网络错误", "#form-error-message3");
+            $("#btnTransferBook").button("reset");
+        }
+    });
+</script>
+</body>
+</html>

@@ -17,6 +17,7 @@ public class Attachment {
     private Double fileSize;
     private String httpPath;
     private String fileExt;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private Integer createAt;
 

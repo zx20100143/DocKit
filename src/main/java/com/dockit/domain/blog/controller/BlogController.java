@@ -7,6 +7,8 @@ import com.dockit.domain.attachment.entity.Attachment;
 import com.dockit.domain.attachment.service.AttachmentService;
 import com.dockit.domain.blog.entity.Blog;
 import com.dockit.domain.blog.service.BlogService;
+import com.dockit.domain.member.entity.Member;
+import com.dockit.domain.member.mapper.MemberMapper;
 import com.dockit.security.DocKitUserDetails;
 import lombok.RequiredArgsConstructor;
 import org.springframework.core.io.FileSystemResource;
@@ -32,6 +34,7 @@ public class BlogController {
     private final BlogService blogService;
     private final AttachmentService attachmentService;
     private final DocKitProperties minDocProperties;
+    private final MemberMapper memberMapper;
 
     /** 公开博客列表 */
     @GetMapping({"/blog", "/blogs"})
@@ -41,14 +44,25 @@ public class BlogController {
         IPage<Blog> blogs = blogService.listPublic(page, 10, keyword);
         model.addAttribute("blogs", blogs);
         model.addAttribute("keyword", keyword);
+        model.addAttribute("activePage", "blog");
         return "blog/list";
     }
 
     /** 博客详情 */
     @GetMapping({"/blog/{id}", "/blogs/{id}"})
-    public String detail(@PathVariable Long id, Model model) {
+    public String detail(@PathVariable Long id,
+                         @AuthenticationPrincipal DocKitUserDetails userDetails,
+                         Model model) {
         Blog blog = blogService.getDetail(id);
         model.addAttribute("blog", blog);
+        Member author = memberMapper.selectById(blog.getMemberId());
+        model.addAttribute("author", author);
+        model.addAttribute("previous", blogService.getPrevious(blog.getBlogId()));
+        model.addAttribute("next", blogService.getNext(blog.getBlogId()));
+        model.addAttribute("activePage", "blog");
+        if (userDetails != null) {
+            model.addAttribute("currentMemberId", userDetails.getMember().getMemberId());
+        }
         return "blog/detail";
     }
 

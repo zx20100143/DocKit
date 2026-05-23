@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>项目管理 - DocKit</title>
+    <title>项目管理 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -24,7 +24,7 @@
                         <div th:each="b : ${books.records}" class="list-item">
                             <div class="book-title">
                                 <div class="pull-left">
-                                    <a th:href="@{/books/{key}/setting(key=${b.identify})}" th:title="'编辑项目'">
+                                    <a th:href="@{/manager/books/edit/{key}(key=${b.identify})}" th:title="'编辑项目'">
                                         <i class="fa fa-unlock" th:if="${b.privatelyOwned == 0}" aria-hidden="true"></i>
                                         <i class="fa fa-lock" th:unless="${b.privatelyOwned == 0}" aria-hidden="true"></i>
                                         <span th:text="${b.bookName}"></span>
@@ -39,7 +39,7 @@
                                         </a>
                                         <ul class="dropdown-menu">
                                             <li><a th:href="@{/books/{key}(key=${b.identify})}" target="_blank">阅读</a></li>
-                                            <li><a th:href="@{/books/{key}/setting(key=${b.identify})}">设置</a></li>
+                                            <li><a th:href="@{/manager/books/edit/{key}(key=${b.identify})}">设置</a></li>
                                             <li><a th:href="'javascript:deleteBook(\''+${b.identify}+'\')'">删除</a></li>
                                         </ul>
                                     </div>
@@ -72,20 +72,20 @@
                     <nav class="pagination-container" th:if="${books.pages > 1}">
                         <ul class="pagination">
                             <li th:classappend="${books.current == 1} ? 'disabled'">
-                                <a th:href="@{/manager/book/list(page=1,keyword=${keyword})}">首页</a>
+                                <a th:href="@{/manager/books(page=1,keyword=${keyword})}">首页</a>
                             </li>
                             <li th:classappend="${books.current == 1} ? 'disabled'">
-                                <a th:href="@{/manager/book/list(page=${books.current - 1},keyword=${keyword})}">上一页</a>
+                                <a th:href="@{/manager/books(page=${books.current - 1},keyword=${keyword})}">上一页</a>
                             </li>
                             <li th:each="i : ${#numbers.sequence(1, books.pages)}"
                                 th:classappend="${i == books.current} ? 'active'">
-                                <a th:href="@{/manager/book/list(page=${i},keyword=${keyword})}" th:text="${i}"></a>
+                                <a th:href="@{/manager/books(page=${i},keyword=${keyword})}" th:text="${i}"></a>
                             </li>
                             <li th:classappend="${books.current == books.pages} ? 'disabled'">
-                                <a th:href="@{/manager/book/list(page=${books.current + 1},keyword=${keyword})}">下一页</a>
+                                <a th:href="@{/manager/books(page=${books.current + 1},keyword=${keyword})}">下一页</a>
                             </li>
                             <li th:classappend="${books.current == books.pages} ? 'disabled'">
-                                <a th:href="@{/manager/book/list(page=${books.pages},keyword=${keyword})}">末页</a>
+                                <a th:href="@{/manager/books(page=${books.pages},keyword=${keyword})}">末页</a>
                             </li>
                         </ul>
                     </nav>

@@ -22,7 +22,7 @@
                 </ul>
                 <div class="searchbar pull-left visible-lg-inline-block visible-md-inline-block">
                     <form class="form-inline" th:action="@{/search}" method="get">
-                        <input class="form-control" name="keyword" type="search" th:value="${keyword}" placeholder="关键词搜索"/>
+                        <input class="form-control" name="keyword" type="search" th:value="${keyword}" placeholder="请输入关键词..."/>
                         <button class="search-btn" type="submit"><i class="fa fa-search"></i></button>
                     </form>
                 </div>
@@ -38,7 +38,6 @@
                     <li><a th:href="@{/book/mine}"><i class="fa fa-book"></i> 我的项目</a></li>
                     <li><a th:href="@{/manage/blogs}"><i class="fa fa-file-text"></i> 我的文章</a></li>
                     <li th:if="${member.role == 0 || member.role == 1}"><a th:href="@{/manager}"><i class="fa fa-university"></i> 管理后台</a></li>
-                    <li class="divider"></li>
                     <li><a th:href="@{/logout}"><i class="fa fa-sign-out"></i> 退出登录</a></li>
                 </ul>
             </div>
@@ -65,7 +64,6 @@
                         <li><a th:href="@{/book/mine}"><i class="fa fa-book" aria-hidden="true"></i> 我的项目</a></li>
                         <li><a th:href="@{/manage/blogs}"><i class="fa fa-file-text" aria-hidden="true"></i> 我的文章</a></li>
                         <li th:if="${member.role == 0 || member.role == 1}"><a th:href="@{/manager}"><i class="fa fa-university" aria-hidden="true"></i> 管理后台</a></li>
-                        <li class="divider"></li>
                         <li><a th:href="@{/logout}"><i class="fa fa-sign-out"></i> 退出登录</a></li>
                     </ul>
                 </li>

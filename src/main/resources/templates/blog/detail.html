@@ -1,21 +1,72 @@
 ﻿<!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"/><title th:text="${blog.blogTitle + ' - DocKit'}">博客</title>
-<link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
-<style>body{padding-top:60px;}.content{max-width:800px;margin:0 auto;}</style>
+<head>
+    <meta charset="UTF-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="${blog.blogTitle + ' - Powered by DocKit'}">博客详情</title>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/editor.md/css/editormd.preview.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/kancloud.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <style>
+        .header { min-height: 1rem; font-size: 26px; font-weight: 400; display: block; margin: 20px auto; }
+        .blog-meta { display: inline-block; }
+        .blog-meta > .item { display: inline-block; color: #666666; vertical-align: middle; }
+        .blog-footer { margin: 25px auto; padding: 20px 1px; line-height: 35px; }
+        .blog-footer span { margin-right: 8px; padding: 6px 8px; font-size: 12px; border: 1px solid #e3e3e3; color: #4d4d4d; }
+        .blog-footer a:hover { color: #ca0c16; }
+        .footer { margin-top: 0; }
+        .user_img img { display: block; width: 24px; height: 24px; border-radius: 50%; object-fit: cover; overflow: hidden; }
+    </style>
 </head>
 <body>
-<nav class="navbar navbar-default navbar-fixed-top">
-  <div class="container"><a class="navbar-brand" th:href="@{/}">DocKit</a>
-    <ul class="nav navbar-nav"><li><a th:href="@{/blog}">← 博客列表</a></li></ul>
-  </div>
-</nav>
-<div class="container content">
-  <h1 th:text="${blog.blogTitle}">标题</h1>
-  <p class="text-muted"><small th:text="${#temporals.format(blog.createTime,'yyyy-MM-dd HH:mm')}"></small></p>
-  <hr/>
-  <div th:utext="${blog.releaseContent ?: blog.content}">内容</div>
+<div class="manual-reader manual-container manual-search-reader">
+    <header th:replace="~{fragments/header :: header}"></header>
+    <div class="container manual-body">
+        <div class="search-head" style="border-bottom-width: 1px;">
+            <h1 class="header" th:text="${blog.blogTitle}">标题</h1>
+            <div class="blog-meta">
+                <div class="item user_img">
+                    <img th:src="${author != null and author.avatar != null and !#strings.isEmpty(author.avatar) ? author.avatar : '/static/images/headimgurl.jpg'}"
+                         th:alt="${author != null ? author.account : ''}"
+                         onerror="this.src='/static/images/headimgurl.jpg'">
+                </div>
+                <div class="item">&nbsp;<span th:text="${author != null ? author.account : ''}"></span></div>
+                <div class="item">发布于</div>
+                <div class="item" th:text="${blog.createTime != null ? #temporals.format(blog.createTime,'yyyy-MM-dd HH:mm:ss') : ''}"></div>
+                <div class="item" th:text="${author != null ? author.account : ''}"></div>
+                <div class="item">修改于</div>
+                <div class="item" th:text="${blog.modifyTime != null ? #temporals.format(blog.modifyTime,'yyyy-MM-dd HH:mm:ss') : ''}"></div>
+                <div class="item" th:if="${currentMemberId != null and currentMemberId == blog.memberId}">
+                    <a th:href="@{/manage/blogs/edit/{id}(id=${blog.blogId})}" title="编辑文章">
+                        <i class="fa fa-edit"></i> 编辑
+                    </a>
+                </div>
+            </div>
+        </div>
+        <div class="row">
+            <div class="article-body markdown-body editormd-preview-container content">
+                <div th:utext="${blog.releaseContent ?: blog.blogContent}">内容</div>
+            </div>
+        </div>
+        <div class="row blog-footer">
+            <p>
+                <span>上一篇</span>
+                <a th:if="${previous != null}" th:href="@{/blog/{id}(id=${previous.blogId})}" th:text="${previous.blogTitle}"></a>
+                <th:block th:if="${previous == null}">无</th:block>
+            </p>
+            <p>
+                <span>下一篇</span>
+                <a th:if="${next != null}" th:href="@{/blog/{id}(id=${next.blogId})}" th:text="${next.blogTitle}"></a>
+                <th:block th:if="${next == null}">无</th:block>
+            </p>
+        </div>
+    </div>
+    <div th:replace="~{fragments/footer :: footer}"></div>
 </div>
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 </body>
 </html>

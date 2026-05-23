@@ -1,39 +1,228 @@
 ﻿<!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"/><title>写博客 - DocKit</title>
-<link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
-<link rel="stylesheet" th:href="@{/static/editor.md/css/editormd.min.css}"/>
-<style>body{padding-top:60px;}.form-box{max-width:900px;margin:20px auto;}</style>
+<head>
+    <meta charset="UTF-8"/>
+    <meta http-equiv="X-UA-Compatible" content="IE=edge"/>
+    <meta name="viewport" content="width=device-width, initial-scale=1"/>
+    <title th:text="'编辑文章 - ' + ${blog.blogTitle}">编辑文章 - Powered by DocKit</title>
+    <script th:inline="javascript">
+        window.katex = {js: "/static/katex/katex", css: "/static/katex/katex"};
+        window.editormdLib = "/static/editor.md/lib/";
+        window.editor = null;
+        window.editURL = "/manage/blogs/edit";
+        window.imageUploadURL = "";
+        window.fileUploadURL = "";
+        window.blogId = [[${blog.blogId}]];
+        window.blogVersion = [[${blog.version != null ? blog.version : 0}]];
+        window.removeAttachURL = "";
+        window.highlightStyle = "github";
+        window.lang = "zh-CN";
+    </script>
+    <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/jstree/3.3.4/themes/default/style.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/editor.md/css/editormd.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/markdown.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/markdown.preview.css}"/>
+    <link rel="stylesheet" th:href="@{/static/webuploader/webuploader.css}"/>
 </head>
 <body>
-<nav class="navbar navbar-default navbar-fixed-top">
-  <div class="container"><a class="navbar-brand" th:href="@{/}">DocKit</a></div>
-</nav>
-<div class="container form-box">
-  <h3 th:text="${blog != null ? '编辑博客' : '写博客'}">写博客</h3>
-  <form th:action="${blog != null ? '/blog/' + blog.id + '/edit' : '/blog/create'}" method="post">
-    <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
-    <div class="form-group">
-      <label>标题</label>
-      <input type="text" name="title" class="form-control" th:value="${blog?.blogTitle}" required/>
+<div class="m-manual manual-editor">
+    <div class="manual-head" id="editormd-tools" style="min-width: 1200px; position:absolute;">
+        <div class="editormd-group">
+            <a th:href="@{/blog/{id}(id=${blog.blogId})}" data-toggle="tooltip" title="返回"><i class="fa fa-chevron-left" aria-hidden="true"></i></a>
+        </div>
+        <div class="editormd-group">
+            <a href="javascript:;" id="markdown-save" data-toggle="tooltip" title="保存" class="disabled save"><i class="fa fa-save" aria-hidden="true" name="save"></i></a>
+        </div>
+        <div class="editormd-group">
+            <a href="javascript:;" data-toggle="tooltip" title="撤销 (Ctrl-Z)"><i class="fa fa-undo first" name="undo" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="重做 (Ctrl-Y)"><i class="fa fa-repeat last" name="redo" unselectable="on"></i></a>
+        </div>
+        <div class="editormd-group">
+            <a href="javascript:;" data-toggle="tooltip" title="粗体"><i class="fa fa-bold first" name="bold" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="斜体"><i class="fa fa-italic item" name="italic" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="删除线"><i class="fa fa-strikethrough last" name="del" unselectable="on"></i></a>
+        </div>
+        <div class="editormd-group">
+            <a href="javascript:;" data-toggle="tooltip" title="H1"><i class="fa editormd-bold first" name="h1" unselectable="on">H1</i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="H2"><i class="fa editormd-bold item" name="h2" unselectable="on">H2</i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="H3"><i class="fa editormd-bold item" name="h3" unselectable="on">H3</i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="H4"><i class="fa editormd-bold item" name="h4" unselectable="on">H4</i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="H5"><i class="fa editormd-bold item" name="h5" unselectable="on">H5</i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="H6"><i class="fa editormd-bold last" name="h6" unselectable="on">H6</i></a>
+        </div>
+        <div class="editormd-group">
+            <a href="javascript:;" data-toggle="tooltip" title="无序列表"><i class="fa fa-list-ul first" name="list-ul" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="有序列表"><i class="fa fa-list-ol item" name="list-ol" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="水平线"><i class="fa fa-minus last" name="hr" unselectable="on"></i></a>
+        </div>
+        <div class="editormd-group">
+            <a href="javascript:;" data-toggle="tooltip" title="链接"><i class="fa fa-link first" name="link" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="引用链接"><i class="fa fa-anchor item" name="reference-link" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="插入图片"><i class="fa fa-picture-o item" name="image" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="代码"><i class="fa fa-code item" name="code" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="代码块" unselectable="on"><i class="fa fa-file-code-o item" name="code-block" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="表格"><i class="fa fa-table item" name="table" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="引用"><i class="fa fa-quote-right item" name="quote" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="GFM任务列表"><i class="fa fa-tasks item" name="tasks" aria-hidden="true"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="附件"><i class="fa fa-paperclip item" aria-hidden="true" name="attachment"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="选择模板"><i class="fa fa-tachometer last" name="template"></i></a>
+        </div>
+        <div class="editormd-group pull-right">
+            <a href="javascript:;" data-toggle="tooltip" title="关闭预览"><i class="fa fa-eye-slash first" name="watch" unselectable="on"></i></a>
+            <a href="javascript:;" data-toggle="tooltip" title="帮助"><i class="fa fa-question-circle-o last" aria-hidden="true" name="help"></i></a>
+        </div>
+        <div class="editormd-group">
+            <a href="javascript:;" data-toggle="tooltip" title=""></a>
+            <a href="javascript:;" data-toggle="tooltip" title=""></a>
+        </div>
+        <div class="clearfix"></div>
     </div>
-    <div class="form-group">
-      <label>内容</label>
-      <div id="md-editor"><textarea id="content" name="content" style="display:none" th:text="${blog?.content}"></textarea></div>
+    <div class="manual-body">
+        <div class="manual-editor-container" id="manualEditorContainer" style="min-width: 920px;left: 0;">
+            <div class="manual-editormd">
+                <div id="docEditor" class="manual-editormd-active">
+                    <textarea style="display: none;" th:text="${blog.blogContent}"></textarea>
+                </div>
+            </div>
+            <div class="manual-editor-status">
+                <div id="attachInfo" class="item">0 个附件</div>
+            </div>
+        </div>
     </div>
-    <div class="form-group">
-      <label>
-        <input type="checkbox" name="isOpen" value="1" th:checked="${blog?.status == 1}"/> 公开发布
-      </label>
-    </div>
-    <button type="submit" class="btn btn-primary">发布</button>
-    <a th:href="@{/blog}" class="btn btn-default">取消</a>
-  </form>
 </div>
+
+<!-- 上传附件弹框 -->
+<div class="modal fade" id="uploadAttachModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog" role="document">
+        <form method="post" id="uploadAttachModalForm" class="form-horizontal">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <button type="button" class="close" data-dismiss="modal" aria-label="Close"><span aria-hidden="true">&times;</span></button>
+                    <h4 class="modal-title">上传附件</h4>
+                </div>
+                <div class="modal-body">
+                    <div class="attach-drop-panel">
+                        <div class="upload-container" id="filePicker"><i class="fa fa-upload" aria-hidden="true"></i></div>
+                    </div>
+                    <div class="attach-list" id="attachList">
+                        <template v-for="item in lists">
+                            <div class="attach-item" :id="item.attachment_id">
+                                <template v-if="item.state == 'wait'">
+                                    <div class="progress">
+                                        <div class="progress-bar progress-bar-success" role="progressbar" style="width:0%"></div>
+                                    </div>
+                                </template>
+                                <template v-else-if="item.state == 'error'">
+                                    <span class="error-message">${item.message}</span>
+                                </template>
+                                <template v-else>
+                                    <a :href="item.http_path" target="_blank" :title="item.file_name">${item.file_name}</a>
+                                    <span class="text">(${item.file_size})</span>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                    <button type="button" class="btn btn-primary" id="btnUploadAttachFile" data-dismiss="modal">确认</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- 选择模板弹框 -->
+<div class="modal fade" id="documentTemplateModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="modal-title">选择文档模板类型</h4>
+            </div>
+            <div class="modal-body template-list">
+                <div class="container">
+                    <div class="section">
+                        <a data-type="normal" href="javascript:;"><i class="fa fa-file-o"></i></a>
+                        <h3><a data-type="normal" href="javascript:;">普通文档</a></h3>
+                        <ul><li>默认文档类型</li><li>纯文字记录</li></ul>
+                    </div>
+                    <div class="section">
+                        <a data-type="api" href="javascript:;"><i class="fa fa-file-code-o"></i></a>
+                        <h3><a data-type="api" href="javascript:;">API文档</a></h3>
+                        <ul><li>适用于API接口文档</li><li>代码高亮</li></ul>
+                    </div>
+                    <div class="section">
+                        <a data-type="code" href="javascript:;"><i class="fa fa-book"></i></a>
+                        <h3><a data-type="code" href="javascript:;">数据字典</a></h3>
+                        <ul><li>适用于数据字典</li><li>表格支持</li></ul>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<template id="template-normal">
+# DocKit 简介
+
+DocKit 是一款针对IT团队开发的简单好用的文档管理系统。
+</template>
+<template id="template-api">
+#### 简要描述：
+
+- 接口说明
+
+#### 请求URL:
+
+- ` http://xx.com/api/example `
+
+#### 请求方式：
+
+- GET
+- POST
+
+#### 请求参数:
+
+|参数名|是否必须|类型|说明|
+|:----    |:---|:----- |-----   |
+|param1 |是  |string |参数1   |
+
+#### 返回示例:
+
+``` json
+{"errcode": 0, "data": {}}
+```
+</template>
+<template id="template-code">
+## 数据表
+
+|字段|类型|说明|
+|:---|:---|:---|
+|id|int|主键|
+|name|varchar|名称|
+</template>
+
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
+<script th:src="@{/static/vuejs/vue.min.js}"></script>
+<script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/layer/layer.js}"></script>
 <script th:src="@{/static/editor.md/editormd.min.js}"></script>
+<script th:src="@{/static/js/jquery.form.js}"></script>
+<script th:src="@{/static/js/array.js}"></script>
+<script th:src="@{/static/js/editor.js}"></script>
 <script>
-  editormd("md-editor",{width:"100%",height:500,path:"/static/editor.md/lib/",saveHTMLToTextarea:true});
+var csrf = $("meta[name='_csrf']").attr("content");
+var csrfHeader = $("meta[name='_csrf_header']").attr("content") || 'X-XSRF-TOKEN';
+$.ajaxSetup({ headers: { [csrfHeader]: csrf } });
+window.vueApp = new Vue({el: '#attachList', data: {lists: []}, delimiters: ['${', '}']});
 </script>
+<script th:src="@{/static/js/blog.js}"></script>
 </body>
 </html>

@@ -42,16 +42,37 @@ public class SecurityConfig {
             "/docs/**",
             "/search", "/tags", "/tag/**", "/items/**",
             "/blog/**", "/blogs/**", "/blog-*.html", "/blog-attach/**",
-            "/books/**",
+            // 注意：/books/**不全部公开，通过下方 authenticated 规则保护管理页
             "/api/*/content/**",
             "/attach_files/**",
+    };
+
+    // 需要登录的知识库管理路径（精确匹配，优先于阅读页的 permitAll）
+    private static final String[] BOOKS_AUTH_PATHS = {
+            "/books/*/edit",
+            "/books/*/setting",
+            "/books/*/dashboard",
+            "/books/*/member/**",
+            "/books/*/teams",
+            "/books/*/teams/**",
+            "/books/*/release",
+            "/books/*/book_delete",
+            "/books/*/cover",
+            "/books/*/privately_owned",
+            "/book/mine",
+            "/book/create",
+            "/book/copy",
     };
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, ObjectMapper objectMapper) throws Exception {
         http
             .authorizeHttpRequests(auth -> auth
+                    // 知识库管理路径：需要登录（优先匹配，在 permitAll 之前）
+                    .requestMatchers(BOOKS_AUTH_PATHS).authenticated()
                     .requestMatchers(PUBLIC_PATHS).permitAll()
+                    // 知识库阅读页（/books/{identify} 和 /books/{identify}/{docId}）：公开
+                    .requestMatchers("/books/**").permitAll()
                     .requestMatchers("/manager/**").hasAnyRole("ADMIN", "SUPER_ADMIN")
                     .anyRequest().authenticated()
             )
@@ -113,8 +134,14 @@ public class SecurityConfig {
                         }
                     })
                     .accessDeniedHandler((request, response, accessDeniedException) -> {
-                        writeJson(response, HttpServletResponse.SC_FORBIDDEN,
-                                R.forbidden("无权限访问"), objectMapper);
+                        String accept = request.getHeader("Accept");
+                        // API 请求返回 JSON，页面请求重定向到 403 页面
+                        if (accept != null && accept.contains(MediaType.APPLICATION_JSON_VALUE)) {
+                            writeJson(response, HttpServletResponse.SC_FORBIDDEN,
+                                    R.forbidden("无权限访问"), objectMapper);
+                        } else {
+                            response.sendRedirect("/error/403");
+                        }
                     })
             );
 

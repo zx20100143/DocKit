@@ -146,4 +146,22 @@ public class BlogServiceImpl extends ServiceImpl<BlogMapper, Blog> implements Bl
         }
         return blog;
     }
+
+    @Override
+    public Blog getPrevious(Integer blogId) {
+        return this.getOne(new LambdaQueryWrapper<Blog>()
+                .eq(Blog::getBlogStatus, "public")
+                .lt(Blog::getBlogId, blogId)
+                .orderByDesc(Blog::getBlogId)
+                .last("LIMIT 1"), false);
+    }
+
+    @Override
+    public Blog getNext(Integer blogId) {
+        return this.getOne(new LambdaQueryWrapper<Blog>()
+                .eq(Blog::getBlogStatus, "public")
+                .gt(Blog::getBlogId, blogId)
+                .orderByAsc(Blog::getBlogId)
+                .last("LIMIT 1"), false);
+    }
 }

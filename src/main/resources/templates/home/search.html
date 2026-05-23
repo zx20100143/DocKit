@@ -1,34 +1,75 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>搜索 - DocKit</title>
+    <title>搜索 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
 </head>
 <body>
-<div class="manual-reader manual-container">
+<div class="manual-reader manual-container manual-search-reader">
     <header th:replace="~{fragments/header :: header}"></header>
     <div class="container manual-body">
+        <div class="search-head">
+            <strong class="search-title">显示"<span th:text="${keyword}"></span>"的搜索结果</strong>
+        </div>
         <div class="row">
-            <div class="search-head">
-                <strong class="search-title">搜索 "<span th:text="${keyword}"></span>" 的结果</strong>
-            </div>
-            <div class="search-list">
-                <div th:each="item : ${books.records}" class="search-item">
-                    <div class="search-item-title">
-                        <a th:href="@{/books/{id}(id=${item.identify})}" th:text="${item.bookName}">书名</a>
+            <div class="manual-list">
+                <!-- 搜索结果列表 -->
+                <div th:each="item : ${lists}" class="search-item">
+                    <div class="title">
+                        <!-- 文档类型 -->
+                        <th:block th:if="${item.searchType == 'document'}">
+                            <span class="label mark-doc">文档</span>
+                            <a th:href="@{/books/{key}/{id}(key=${item.bookIdentify}, id=${item.identify})}"
+                               th:utext="${item.documentName}" target="_blank">文档名</a>
+                        </th:block>
+                        <!-- 项目类型 -->
+                        <th:block th:if="${item.searchType == 'book'}">
+                            <span class="label mark-book">项目</span>
+                            <a th:href="@{/books/{key}(key=${item.identify})}"
+                               th:utext="${item.documentName}" target="_blank">项目名</a>
+                        </th:block>
+                        <!-- 文章类型 -->
+                        <th:block th:if="${item.searchType == 'blog'}">
+                            <span class="label mark-blog">文章</span>
+                            <a th:href="@{/blogs/{id}(id=${item.documentId})}"
+                               th:utext="${item.documentName}" target="_blank">文章名</a>
+                        </th:block>
                     </div>
-                    <div class="search-item-desc" th:if="${item.description != null && !#strings.isEmpty(item.description)}" th:text="${item.description}"></div>
+                    <div class="description" th:if="${item.description != null && !#strings.isEmpty(item.description)}"
+                         th:utext="${item.description}"></div>
+                    <div class="source">
+                        <!-- 来源 -->
+                        <th:block th:if="${item.searchType == 'document'}">
+                            <span class="item">来自项目：<a th:href="@{/books/{key}(key=${item.bookIdentify})}"
+                                                     th:text="${item.bookName}" target="_blank"></a></span>
+                        </th:block>
+                        <th:block th:if="${item.searchType == 'book'}">
+                            <span class="item">项目：<a th:href="@{/books/{key}(key=${item.identify})}"
+                                                    th:text="${item.bookName}" target="_blank"></a></span>
+                        </th:block>
+                        <th:block th:if="${item.searchType == 'blog'}">
+                            <span class="item">来自文章：<a th:href="@{/blogs/{id}(id=${item.documentId})}"
+                                                      th:text="${item.bookName}" target="_blank"></a></span>
+                        </th:block>
+                        <span class="item" th:if="${item.author != null}">作者：<span th:text="${item.author}"></span></span>
+                        <span class="item" th:if="${item.modifyTime != null}">更新时间：<span
+                                th:text="${#temporals.format(item.modifyTime, 'yyyy-MM-dd HH:mm:ss')}"></span></span>
+                    </div>
                 </div>
-                <div th:if="${books == null || #lists.isEmpty(books.records)}" class="text-center" style="padding:50px 0">
-                    <p style="color:#999">未搜索到相关结果</p>
+                <!-- 无结果 -->
+                <div th:if="${#lists.isEmpty(lists)}" class="search-empty">
+                    <img th:src="@{/static/images/search_empty.png}" class="empty-image" alt=""/>
+                    <span class="empty-text">没有找到相关内容</span>
                 </div>
+                <!-- 分页 -->
+                <nav class="pagination-container text-center" th:if="${totalPages != null && totalPages > 1}">
+                    <ul class="pagination" id="paginator"></ul>
+                </nav>
+                <div class="clearfix"></div>
             </div>
-            <nav class="pagination-container text-center" th:if="${totalPages != null && totalPages > 1}">
-                <ul class="pagination" id="paginator"></ul>
-            </nav>
         </div>
     </div>
     <div th:replace="~{fragments/footer :: footer}"></div>
@@ -37,9 +78,9 @@
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 <script th:src="@{/static/bootstrap-paginator/bootstrap-paginator.min.js}"></script>
 <script th:inline="javascript">
-    var totalPages = [[${totalPages ?: 1}]];
-    var currentPage = [[${currentPage ?: 1}]];
-    var keyword = [[${keyword ?: ''}]];
+    var totalPages = /*[[${totalPages ?: 1}]]*/ 1;
+    var currentPage = /*[[${currentPage ?: 1}]]*/ 1;
+    var keyword = /*[[${keyword ?: ''}]]*/ '';
     if(totalPages > 1) {
         $('#paginator').bootstrapPaginator({
             currentPage: currentPage, totalPages: totalPages, size: 'normal',

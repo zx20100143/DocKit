@@ -35,6 +35,10 @@ uploads/docs/
 # Internal planning docs
 UPGRADE_ROADMAP.md
 
+# Copilot 宪章与技能文件（开发辅助，不纳入版本控制）
+.github/copilot-instructions.md
+.github/skills/
+
 # Env / secrets
 application-local.yml
 application-prod.yml

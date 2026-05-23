@@ -12,6 +12,7 @@ public class WorkweixinAccount {
     private Integer userDbId;
     private Integer memberId;
     private String workweixinUserId;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private Integer createAt;
     private LocalDateTime lastLoginTime;

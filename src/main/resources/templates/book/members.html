@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${book.bookName + ' - 成员管理'}">成员管理</title>
+    <title th:text="${'成员 - Powered by DocKit'}">成员管理</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -32,18 +32,22 @@
             <div class="page-left">
                 <ul class="menu">
                     <li><a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="item"><i class="fa fa-dashboard" aria-hidden="true"></i> 概要</a></li>
+                    <th:block th:if="${role <= 1}">
                     <li class="active"><a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 成员</a></li>
-                    <li><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-users" aria-hidden="true"></i> 团队</a></li>
-                    <li><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-cog" aria-hidden="true"></i> 设置</a></li>
+                    <li><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-group" aria-hidden="true"></i> 团队</a></li>
+                    <li><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-gear" aria-hidden="true"></i> 设置</a></li>
+                    </th:block>
                 </ul>
             </div>
             <div class="page-right">
                 <div class="m-box">
                     <div class="box-head">
                         <strong class="box-title">成员管理</strong>
+                        <th:block th:if="${role <= 1}">
                         <button type="button" class="btn btn-success btn-sm pull-right" data-toggle="modal" data-target="#addMemberModal">
                             <i class="fa fa-user-plus" aria-hidden="true"></i> 添加成员
                         </button>
+                        </th:block>
                     </div>
                 </div>
                 <div class="box-body">
@@ -84,6 +88,19 @@
                             </div>
                         </div>
                     </div>
+                    <!-- 分页 -->
+                    <nav class="pagination-container">
+                        <ul class="pagination">
+                            <li><a th:href="@{/books/{id}/member/list(id=${identify},page=1)}">首页</a></li>
+                            <li><a th:href="@{/books/{id}/member/list(id=${identify},page=${currentPage > 1 ? currentPage - 1 : 1})}">上一页</a></li>
+                            <li th:each="i : ${#numbers.sequence(1, totalPages)}">
+                                <a th:href="@{/books/{id}/member/list(id=${identify},page=${i})}" th:text="${i}"
+                                   th:class="${i == currentPage} ? 'active' : ''"></a>
+                            </li>
+                            <li><a th:href="@{/books/{id}/member/list(id=${identify},page=${currentPage < totalPages ? currentPage + 1 : totalPages})}">下一页</a></li>
+                            <li><a th:href="@{/books/{id}/member/list(id=${identify},page=${totalPages})}">末页</a></li>
+                        </ul>
+                    </nav>
                 </div>
             </div>
         </div>

@@ -55,13 +55,13 @@ public class ManagerController {
     public String dashboard(Model model) {
         model.addAttribute("memberCount", memberService.count());
         model.addAttribute("bookCount", bookService.count());
-        model.addAttribute("blogCount", blogService.count());
+        model.addAttribute("documentCount", documentService.count());
         model.addAttribute("attachCount", attachmentService.count());
         model.addAttribute("managerPage", "dashboard");
         return "manager/dashboard";
     }
 
-    @GetMapping("/member/list")
+    @GetMapping({"/member/list", "/users"})
     public String memberList(@RequestParam(defaultValue = "1") int page,
                              @RequestParam(defaultValue = "") String keyword,
                              Model model) {
@@ -86,7 +86,7 @@ public class ManagerController {
                                @RequestParam(defaultValue = "2") Integer role,
                                RedirectAttributes ra) {
         try {
-            memberService.register(account, password, email, null);
+            memberService.register(account, password, email, password);
             ra.addFlashAttribute("success", "创建成功");
         } catch (Exception e) {
             ra.addFlashAttribute("error", e.getMessage());
@@ -103,7 +103,7 @@ public class ManagerController {
                                     @RequestParam(required = false) String real_name,
                                     @RequestParam(required = false) String phone) {
         try {
-            Member m = memberService.register(account, password, email, null);
+            Member m = memberService.register(account, password, email, password);
             m.setRole(role);
             if (real_name != null && !real_name.trim().isEmpty()) m.setRealName(real_name.trim());
             if (phone != null && !phone.trim().isEmpty()) m.setPhone(phone.trim());
@@ -114,7 +114,7 @@ public class ManagerController {
         }
     }
 
-    @GetMapping("/member/edit/{id}")
+    @GetMapping({"/member/edit/{id}", "/users/edit/{id}"})
     public String memberEditPage(@PathVariable Long id, Model model) {
         Member m = memberService.getById(id);
         if (m == null) return "redirect:/manager/member/list";
@@ -205,15 +205,28 @@ public class ManagerController {
     }
 
 
-    @GetMapping("/book/list")
+    @GetMapping({"/book/list", "/books"})
     public String bookList(@RequestParam(defaultValue = "1") int page,
                            @RequestParam(defaultValue = "") String keyword,
                            Model model) {
-        IPage<Book> books = bookService.listPublicBooks(page, 20, keyword, null);
+        IPage<Book> books = bookService.listAllBooks(page, 20, keyword);
         model.addAttribute("books", books);
         model.addAttribute("keyword", keyword);
         model.addAttribute("managerPage", "books");
         return "manager/book_list";
+    }
+
+    @GetMapping("/books/edit/{key}")
+    public String bookEdit(@PathVariable String key, Model model) {
+        Book book = bookService.getByIdentify(key);
+        if (book == null) return "redirect:/manager/books";
+        model.addAttribute("book", book);
+        if (book.getItemId() != null && book.getItemId() > 0) {
+            Itemset itemset = itemsetService.getById(book.getItemId());
+            model.addAttribute("currentItem", itemset);
+        }
+        model.addAttribute("managerPage", "books");
+        return "manager/book_edit";
     }
 
     @PostMapping("/book/delete")
@@ -445,7 +458,7 @@ public class ManagerController {
         return R.ok();
     }
 
-    @GetMapping("/attach")
+    @GetMapping({"/attach", "/attach/list"})
     public String attachList(@RequestParam(defaultValue = "1") int page, Model model) {
         IPage<Attachment> attachments = attachmentService.listAllEnriched(page, 20);
         model.addAttribute("attachments", attachments);
@@ -462,7 +475,7 @@ public class ManagerController {
         return R.ok();
     }
 
-    @GetMapping("/label")
+    @GetMapping({"/label", "/label/list"})
     public String labelList(Model model) {
         List<Label> labels = labelService.listAll();
         model.addAttribute("labels", labels);

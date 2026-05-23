@@ -32,7 +32,9 @@ public class BookMemberController {
     @GetMapping("/list")
     public String memberList(@PathVariable String identify,
                              @AuthenticationPrincipal DocKitUserDetails userDetails,
+                             @RequestParam(defaultValue = "1") int page,
                              Model model) {
+        if (userDetails == null) return "redirect:/login";
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role > 1) return "redirect:/error/403";
         Book book = bookService.getByIdentify(identify);
@@ -57,6 +59,8 @@ public class BookMemberController {
         model.addAttribute("book", book);
         model.addAttribute("bookMembers", bookMemberVOs);
         model.addAttribute("identify", identify);
+        model.addAttribute("currentPage", page);
+        model.addAttribute("totalPages", 1);
         return "book/members";
     }
 
@@ -66,6 +70,7 @@ public class BookMemberController {
                              @AuthenticationPrincipal DocKitUserDetails userDetails,
                              @RequestParam String memberName,
                              @RequestParam(defaultValue = "3") Integer roleId) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         Member target = memberService.findByAccount(memberName);
         if (target == null) return R.fail("用户不存在");
         bookService.addMember(userDetails.getMember().getId(), identify, target.getId(), roleId);
@@ -78,6 +83,7 @@ public class BookMemberController {
                               @AuthenticationPrincipal DocKitUserDetails userDetails,
                               @RequestParam Long memberId,
                               @RequestParam Integer roleId) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         bookService.changeMemberRole(userDetails.getMember().getId(), identify, memberId, roleId);
         return R.ok();
     }
@@ -87,6 +93,7 @@ public class BookMemberController {
     public R<Void> removeMember(@PathVariable String identify,
                                 @AuthenticationPrincipal DocKitUserDetails userDetails,
                                 @RequestParam Long memberId) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         bookService.removeMember(userDetails.getMember().getId(), identify, memberId);
         return R.ok();
     }

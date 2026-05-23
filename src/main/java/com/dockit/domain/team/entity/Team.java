@@ -13,6 +13,7 @@ public class Team {
     private String teamName;
     private Integer memberId;
     private Integer isDelete;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
     // ===== 兼容别名 =====

@@ -139,6 +139,66 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     }
 
     @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Book copyBook(Long memberId, String identify) {
+        Book origin = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_FOUNDER);
+        Long originBookId = origin.getId();
+
+        // 创建副本书籍
+        Book newBook = new Book();
+        newBook.setBookName(origin.getBookName() + "[副本]");
+        String newIdentify = identify + "-" + Long.toString(System.currentTimeMillis(), 36);
+        newBook.setIdentify(newIdentify);
+        newBook.setOwnerId(memberId);
+        newBook.setDescription(origin.getDescription());
+        newBook.setEditor(origin.getEditor());
+        newBook.setPrivatelyOwned(origin.getPrivatelyOwned());
+        newBook.setTheme(origin.getTheme());
+        newBook.setCommentStatus(origin.getCommentStatus());
+        newBook.setHistoryCount(origin.getHistoryCount());
+        newBook.setDocCount(0);
+        newBook.setVersion(System.currentTimeMillis());
+        this.save(newBook);
+
+        // 为创建者建立创始人关系
+        BookMember bm = new BookMember();
+        bm.setBookId(newBook.getId());
+        bm.setMemberId(memberId);
+        bm.setRoleId(DocKitConst.BOOK_ROLE_FOUNDER);
+        bookMemberMapper.insert(bm);
+
+        // 递归复制文档树（仅顶层文档，递归展开子节点）
+        List<Document> rootDocs = documentMapper.selectList(
+                new LambdaQueryWrapper<Document>()
+                        .eq(Document::getBookId, originBookId)
+                        .eq(Document::getParentId, 0)
+                        .orderByAsc(Document::getOrderSort));
+        recursiveCopyDocuments(originBookId, newBook.getId(), rootDocs, 0L);
+
+        return newBook;
+    }
+
+    private void recursiveCopyDocuments(Long originBookId, Long newBookId, List<Document> docs, Long newParentId) {
+        if (docs == null || docs.isEmpty()) return;
+        for (Document doc : docs) {
+            Long oldDocId = doc.getId();
+            doc.setDocumentId(null);
+            doc.setBookId(newBookId);
+            doc.setParentId(newParentId);
+            doc.setVersion(System.currentTimeMillis());
+            documentMapper.insert(doc);
+
+            // 递归复制子文档
+            List<Document> children = documentMapper.selectList(
+                    new LambdaQueryWrapper<Document>()
+                            .eq(Document::getBookId, originBookId)
+                            .eq(Document::getParentId, oldDocId)
+                            .orderByAsc(Document::getOrderSort));
+            recursiveCopyDocuments(originBookId, newBookId, children, doc.getId());
+        }
+    }
+
+    @Override
     public IPage<Book> listPublicBooks(int page, int size, String keyword, Long itemId) {
         LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<Book>()
                 .eq(Book::getStatus, 0)

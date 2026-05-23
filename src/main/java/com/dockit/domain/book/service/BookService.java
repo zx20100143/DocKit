@@ -66,4 +66,8 @@ public interface BookService extends IService<Book> {
     /** 转让项目给指定账号的用户 */
     void transferBook(Long memberId, String identify, String targetAccount);
     /** 按标签查找公开知识库 */
-    IPage<Book> listByLabel(String labelName, int page, int size, Long memberId);}
+    IPage<Book> listByLabel(String labelName, int page, int size, Long memberId);
+
+    /** 复制知识库（仅创始人可操作，复制书籍本体和文档树） */
+    Book copyBook(Long memberId, String identify);
+}

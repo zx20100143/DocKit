@@ -84,6 +84,7 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         member.setRealName(account);
         member.setAvatar("");
         member.setPhone("");
+        member.setCreateTime(LocalDateTime.now());
         this.save(member);
         return member;
     }

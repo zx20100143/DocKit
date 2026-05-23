@@ -54,6 +54,9 @@
                                             <li th:if="${item.roleId == 0}">
                                                 <a th:href="'javascript:deleteBook(\'' + ${item.identify} + '\');'">删除</a>
                                             </li>
+                                            <li th:if="${item.roleId == 0}">
+                                                <a th:href="'javascript:copyBook(\'' + ${item.identify} + '\');'">复制</a>
+                                            </li>
                                         </ul>
                                     </div>
                                 </div>
@@ -145,6 +148,17 @@
     function deleteBook(identify) {
         $("#deleteBookIdentify").val(identify);
         $("#deleteBookModal").modal("show");
+    }
+
+    function copyBook(identify) {
+        if (!confirm("确定要复制该项目吗？将创建一个包含所有文档的副本。")) return;
+        $.post("/book/copy", {identify: identify, _csrf: csrf}, function(res) {
+            if (res.errcode === 0) {
+                location.reload();
+            } else {
+                alert(res.message || "复制失败");
+            }
+        });
     }
 
     $(function() {

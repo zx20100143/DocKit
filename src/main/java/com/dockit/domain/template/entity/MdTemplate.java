@@ -15,7 +15,9 @@ public class MdTemplate {
     private Integer bookId;
     private Integer isGlobal;
     private String templateContent;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime modifyTime;
     private Integer modifyAt;
     private Long version;

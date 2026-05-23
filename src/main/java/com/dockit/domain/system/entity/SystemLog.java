@@ -15,6 +15,7 @@ public class SystemLog {
     private String content;
     private String originalData;
     private String presentData;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private String userAgent;
     private String ipAddress;

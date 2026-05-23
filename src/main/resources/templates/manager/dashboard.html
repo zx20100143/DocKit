@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>仪表盘 - DocKit</title>
+    <title>仪表盘 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -12,34 +12,7 @@
     <header th:replace="~{fragments/header :: header}"></header>
     <div class="container manual-body" style="margin-top:60px">
         <div class="row">
-            <div class="page-left">
-                <ul class="menu">
-                    <li th:classappend="${#strings.equals(managerPage, 'dashboard')} ? 'active'">
-                        <a th:href="@{/manager}" class="item"><i class="fa fa-dashboard" aria-hidden="true"></i> 仪表盘</a>
-                    </li>
-                    <li th:classappend="${#strings.equals(managerPage, 'users')} ? 'active'">
-                        <a th:href="@{/manager/member/list}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 用户管理</a>
-                    </li>
-                    <li th:classappend="${#strings.equals(managerPage, 'team')} ? 'active'">
-                        <a th:href="@{/manager/team}" class="item"><i class="fa fa-group" aria-hidden="true"></i> 团队管理</a>
-                    </li>
-                    <li th:classappend="${#strings.equals(managerPage, 'books')} ? 'active'">
-                        <a th:href="@{/manager/book/list}" class="item"><i class="fa fa-book" aria-hidden="true"></i> 项目管理</a>
-                    </li>
-                    <li th:classappend="${#strings.equals(managerPage, 'itemsets')} ? 'active'">
-                        <a th:href="@{/manager/itemsets}" class="item"><i class="fa fa-archive" aria-hidden="true"></i> 项目空间管理</a>
-                    </li>
-                    <li th:classappend="${#strings.equals(managerPage, 'setting')} ? 'active'">
-                        <a th:href="@{/manager/setting}" class="item"><i class="fa fa-cogs" aria-hidden="true"></i> 配置管理</a>
-                    </li>
-                    <li th:classappend="${#strings.equals(managerPage, 'attach')} ? 'active'">
-                        <a th:href="@{/manager/attach}" class="item"><i class="fa fa-cloud-upload" aria-hidden="true"></i> 附件管理</a>
-                    </li>
-                    <li th:classappend="${#strings.equals(managerPage, 'label')} ? 'active'">
-                        <a th:href="@{/manager/label}" class="item"><i class="fa fa-bookmark" aria-hidden="true"></i> 标签管理</a>
-                    </li>
-                </ul>
-            </div>
+            <div th:replace="~{manager/sidebar_fragment :: sidebar}"></div>
             <div class="page-right">
                 <div class="m-box">
                     <div class="box-head">
@@ -47,7 +20,7 @@
                     </div>
                 </div>
                 <div class="box-body manager">
-                    <a th:href="@{/manager/book/list}" class="dashboard-item">
+                    <a th:href="@{/manager/books}" class="dashboard-item">
                         <span class="fa fa-book" aria-hidden="true"></span>
                         <span class="fa-class">项目数量</span>
                         <span class="fa-class" th:text="${bookCount ?: 0}">0</span>
@@ -55,14 +28,14 @@
                     <div class="dashboard-item">
                         <span class="fa fa-file-text-o" aria-hidden="true"></span>
                         <span class="fa-class">文章数量</span>
-                        <span class="fa-class" th:text="${blogCount ?: 0}">0</span>
+                        <span class="fa-class" th:text="${documentCount ?: 0}">0</span>
                     </div>
-                    <a th:href="@{/manager/member/list}" class="dashboard-item">
+                    <a th:href="@{/manager/users}" class="dashboard-item">
                         <span class="fa fa-users" aria-hidden="true"></span>
                         <span class="fa-class">成员数量</span>
                         <span class="fa-class" th:text="${memberCount ?: 0}">0</span>
                     </a>
-                    <a th:href="@{/manager/attach}" class="dashboard-item">
+                    <a th:href="@{/manager/attach/list}" class="dashboard-item">
                         <span class="fa fa-cloud-upload" aria-hidden="true"></span>
                         <span class="fa-class">附件数量</span>
                         <span class="fa-class" th:text="${attachCount ?: 0}">0</span>

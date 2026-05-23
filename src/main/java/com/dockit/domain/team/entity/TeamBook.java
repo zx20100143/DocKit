@@ -12,6 +12,7 @@ public class TeamBook {
     private Integer teamRelationshipId;
     private Integer bookId;
     private Integer teamId;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
 
     // ===== 兼容别名 =====

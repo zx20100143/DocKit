@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>标签管理 - DocKit</title>
+    <title>标签管理 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -39,13 +39,12 @@
                             <td th:text="${lbl.labelName}"></td>
                             <td th:text="${lbl.bookCount != null ? lbl.bookCount : 0}"></td>
                             <td>
-                                <button class="btn btn-xs btn-danger btn-delete-label" th:data-id="${lbl.id}" th:data-name="${lbl.labelName}">
-                                    <i class="fa fa-trash"></i>
-                                </button>
+                                <a th:href="@{'/tag/' + ${lbl.labelName}}" class="btn btn-success btn-xs" target="_blank">详情</a>
+                                <button class="btn btn-xs btn-danger btn-delete-label" th:data-id="${lbl.id}" th:data-name="${lbl.labelName}">删除</button>
                             </td>
                         </tr>
                         <tr th:if="${#lists.isEmpty(labels)}">
-                            <td colspan="4" class="text-center">暂无标签</td>
+                            <td colspan="4" class="text-center">暂无数据</td>
                         </tr>
                         </tbody>
                     </table>

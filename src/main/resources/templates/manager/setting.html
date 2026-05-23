@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>配置管理 - DocKit</title>
+    <title>配置管理 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -44,6 +44,7 @@
                         <select name="language" class="form-control">
                             <option value="zh-cn" th:selected="${options == null || options['LANGUAGE'] == 'zh-cn' || options['LANGUAGE'] == null}">简体中文</option>
                             <option value="en" th:selected="${options != null && options['LANGUAGE'] == 'en'}">English</option>
+                            <option value="ru" th:selected="${options != null && options['LANGUAGE'] == 'ru'}">Русский</option>
                         </select>
                     </div>
                     <div class="form-group">

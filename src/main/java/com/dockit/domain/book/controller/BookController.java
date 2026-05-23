@@ -5,6 +5,8 @@ import com.dockit.common.result.R;
 import com.dockit.domain.book.entity.Book;
 import com.dockit.domain.book.entity.BookMember;
 import com.dockit.domain.book.service.BookService;
+import com.dockit.domain.document.entity.Document;
+import com.dockit.domain.document.service.DocumentService;
 import com.dockit.domain.itemset.entity.Itemset;
 import com.dockit.domain.itemset.service.ItemsetService;
 import com.dockit.domain.team.entity.Team;
@@ -34,6 +36,7 @@ import java.util.Map;
 public class BookController {
 
     private final BookService bookService;
+    private final DocumentService documentService;
     private final FileStorageService fileStorageService;
     private final ItemsetService itemsetService;
     private final TeamService teamService;
@@ -53,6 +56,7 @@ public class BookController {
     @GetMapping("/book/mine")
     public String mine(@AuthenticationPrincipal DocKitUserDetails userDetails,
                        @RequestParam(defaultValue = "1") int page, Model model) {
+        if (userDetails == null) return "redirect:/login";
         IPage<Book> books = bookService.listMyBooks(userDetails.getMember().getId(), page, 12);
         model.addAttribute("books", books);
         return "book/mine";
@@ -73,6 +77,7 @@ public class BookController {
                          @RequestParam(defaultValue = "markdown") String editor,
                          @RequestParam(defaultValue = "0") Integer privatelyOwned,
                          RedirectAttributes ra) {
+        if (userDetails == null) return "redirect:/login";
         try {
             Book book = bookService.createBook(userDetails.getMember().getId(),
                     bookName, identify, description, editor, privatelyOwned);
@@ -88,10 +93,16 @@ public class BookController {
     public String dashboard(@PathVariable String identify,
                             @AuthenticationPrincipal DocKitUserDetails userDetails,
                             Model model) {
+        if (userDetails == null) return "redirect:/login";
         Book book = bookService.getByIdentify(identify);
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role > 1) return "redirect:/error/403";
         bookService.enrichBook(book);
+        // 实时统计文档数量，避免缓存导致 docCount 为 0
+        long realDocCount = documentService.count(
+                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Document>()
+                        .eq(Document::getBookId, book.getId()));
+        book.setDocCount((int) realDocCount);
         model.addAttribute("book", book);
         model.addAttribute("role", role);
         return "book/dashboard";
@@ -102,6 +113,7 @@ public class BookController {
     public String setting(@PathVariable String identify,
                           @AuthenticationPrincipal DocKitUserDetails userDetails,
                           Model model) {
+        if (userDetails == null) return "redirect:/login";
         Book book = bookService.getByIdentify(identify);
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role > 1) return "redirect:/error/403";
@@ -134,6 +146,7 @@ public class BookController {
                                  @RequestParam(required = false) Integer autoSave,
                                  @RequestParam(required = false) Integer printState,
                                  @RequestParam(required = false) Integer itemId) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             Book updateData = new Book();
             updateData.setBookName(bookName);
@@ -162,6 +175,7 @@ public class BookController {
     @ResponseBody
     public R<Void> release(@PathVariable String identify,
                            @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         bookService.releaseBook(userDetails.getMember().getId(), identify);
         return R.ok();
     }
@@ -171,8 +185,23 @@ public class BookController {
     @ResponseBody
     public R<Void> delete(@PathVariable String identify,
                           @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             bookService.deleteBook(userDetails.getMember().getId(), identify);
+            return R.ok();
+        } catch (Exception e) {
+            return R.fail(e.getMessage());
+        }
+    }
+
+    /** POST /book/copy - 复制知识库（仅创始人可操作） */
+    @PostMapping("/book/copy")
+    @ResponseBody
+    public R<Void> copy(@RequestParam String identify,
+                        @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
+        try {
+            bookService.copyBook(userDetails.getMember().getId(), identify);
             return R.ok();
         } catch (Exception e) {
             return R.fail(e.getMessage());
@@ -184,6 +213,7 @@ public class BookController {
     public String teams(@PathVariable String identify,
                         @AuthenticationPrincipal DocKitUserDetails userDetails,
                         Model model) {
+        if (userDetails == null) return "redirect:/login";
         Book book = bookService.getByIdentify(identify);
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role > 1) return "redirect:/error/403";
@@ -229,6 +259,7 @@ public class BookController {
     public R<Map<String, Object>> teamAdd(@PathVariable String identify,
                                           @RequestParam Long teamId,
                                           @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         Book book = bookService.getByIdentify(identify);
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role != 0) return R.fail("无权限");
@@ -252,6 +283,7 @@ public class BookController {
     public R<Void> teamDelete(@PathVariable String identify,
                                @RequestParam Long teamId,
                                @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         Book book = bookService.getByIdentify(identify);
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role != 0) return R.fail("无权限");
@@ -265,6 +297,7 @@ public class BookController {
     public R<String> uploadCover(@PathVariable String identify,
                                  @RequestParam MultipartFile cover,
                                  @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             String path = fileStorageService.saveAttachment(cover, 0L);
             bookService.updateCover(userDetails.getMember().getId(), identify, path);
@@ -280,6 +313,7 @@ public class BookController {
     public R<Void> privatelyOwned(@PathVariable String identify,
                                   @RequestParam String status,
                                   @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             // status="close" 转为私有(1)，status="open" 转为公开(0)
             Book updateData = new Book();
@@ -297,6 +331,7 @@ public class BookController {
     public R<Void> transfer(@PathVariable String identify,
                             @RequestParam String account,
                             @AuthenticationPrincipal DocKitUserDetails userDetails) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             bookService.transferBook(userDetails.getMember().getId(), identify, account);
             return R.ok();

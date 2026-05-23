@@ -25,6 +25,7 @@ public class Member implements Serializable {
     private String avatar;
     private Integer role;
     private Integer status;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private Integer createAt;
     private LocalDateTime lastLoginTime;

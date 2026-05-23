@@ -12,6 +12,7 @@ public class DingtalkAccount {
     private Integer userDbId;
     private Integer memberId;
     private String dingtalkUserId;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private Integer createAt;
     private LocalDateTime lastLoginTime;

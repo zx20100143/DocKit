@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" th:fragment="templateList">
+<body>
+<div class="table-responsive" id="templateListContainer">
+    <table class="table table-hover">
+        <thead>
+        <tr>
+            <td>#</td>
+            <td class="col-sm-2">模板名称</td>
+            <td class="col-sm-2">类型</td>
+            <td class="col-sm-2">创建者</td>
+            <td class="col-sm-3">创建时间</td>
+            <td class="col-sm-3">操作</td>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:if="${errorMessage != null}">
+            <td colspan="6" class="text-center" th:text="${errorMessage}"></td>
+        </tr>
+        <tr th:if="${errorMessage == null and #lists.isEmpty(list)}">
+            <td colspan="6" class="text-center">暂无数据</td>
+        </tr>
+        <tr th:each="item : ${list}" th:if="${errorMessage == null}">
+            <td th:text="${item.templateId}"></td>
+            <td th:text="${item.templateName}"></td>
+            <td th:text="${item.isGlobal == 1} ? '全局模板' : '项目模板'"></td>
+            <td th:text="${memberNameMap[item.memberId] ?: ''}"></td>
+            <td th:text="${item.createTime != null} ? ${#temporals.format(item.createTime, 'yyyy-MM-dd HH:mm:ss')} : ''"></td>
+            <td>
+                <button class="btn btn-primary btn-sm btn-insert"
+                        th:attr="data-id=${item.templateId}">插入</button>
+                <button class="btn btn-danger btn-sm btn-delete"
+                        th:attr="data-id=${item.templateId}"
+                        data-loading-text="删除中...">删除</button>
+            </td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+</body>
+</html>

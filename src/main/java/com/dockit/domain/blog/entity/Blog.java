@@ -21,8 +21,10 @@ public class Blog {
     private String blogRelease;
     private String blogStatus;
     private String password;
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime modifyTime;
     private Integer modifyAt;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private Long version;
 

@@ -1,8 +1,8 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title>项目列表 - DocKit</title>
+    <title>项目列表 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -16,7 +16,7 @@
                 <div th:each="item : ${books.records}" class="list-item">
                     <dl class="manual-item-standard">
                         <dt>
-                            <a th:href="@{/books/{id}(id=${item.identify})}">
+                            <a th:href="@{/books/{id}(id=${item.identify})}" th:title="${item.bookName} + '-' + (${item.createName} ?: 'admin')">
                                 <img th:src="${item.cover != null && !#strings.isEmpty(item.cover)} ? ${item.cover} : '/static/images/book.jpg'"
                                      class="cover" onerror="this.src='/static/images/book.jpg'"/>
                             </a>
@@ -25,7 +25,11 @@
                             <a th:href="@{/books/{id}(id=${item.identify})}" class="name" th:text="${item.bookName}">书名</a>
                         </dd>
                         <dd>
-                            <span class="author" th:text="${item.description}">描述</span>
+                            <span class="author">
+                                <b class="text">作者</b>
+                                <b class="text">-</b>
+                                <b class="text" th:text="${item.createName ?: 'admin'}">作者</b>
+                            </span>
                         </dd>
                     </dl>
                 </div>

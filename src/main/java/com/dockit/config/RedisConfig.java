@@ -11,6 +11,7 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.data.redis.cache.RedisCacheConfiguration;
 import org.springframework.data.redis.cache.RedisCacheManager;
+import org.springframework.boot.ApplicationRunner;
 import org.springframework.data.redis.connection.RedisConnectionFactory;
 import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.data.redis.serializer.Jackson2JsonRedisSerializer;
@@ -83,5 +84,17 @@ public class RedisConfig {
     @Bean
     public RedisSerializer<String> redisKeySerializer() {
         return new StringRedisSerializer();
+    }
+
+    @Bean
+    public ApplicationRunner redisConnectionChecker(RedisConnectionFactory factory) {
+        return args -> {
+            try (var conn = factory.getConnection()) {
+                conn.ping();
+            } catch (Exception e) {
+                throw new IllegalStateException(
+                        "无法连接到 Redis，请确保 Redis 服务已启动: " + e.getMessage(), e);
+            }
+        };
     }
 }

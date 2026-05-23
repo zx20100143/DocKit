@@ -14,7 +14,9 @@ public class Itemset {
     private String itemKey;
     private String description;
     private Integer memberId;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime modifyTime;
     private Integer modifyAt;
 

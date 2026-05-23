@@ -74,7 +74,7 @@
                             </td>
                             <td>
                                 <th:block th:if="${m.role != 0 and (member == null or m.id != member.id)}">
-                                    <a th:href="@{/manager/member/edit/{id}(id=${m.id})}" class="btn btn-sm btn-default">编辑</a>
+                                    <a th:href="@{/manager/users/edit/{id}(id=${m.id})}" class="btn btn-sm btn-default">编辑</a>
                                     <button th:if="${m.status == 0}" class="btn btn-danger btn-sm btn-disable" th:data-id="${m.id}">禁用</button>
                                     <button th:if="${m.status != 0}" class="btn btn-success btn-sm btn-enable" th:data-id="${m.id}">启用</button>
                                     <button class="btn btn-danger btn-sm btn-delete" th:data-id="${m.id}" th:data-name="${m.account}">删除</button>
@@ -87,22 +87,22 @@
                         </tbody>
                     </table>
                     <!-- 分页 -->
-                    <nav class="pagination-container" th:if="${members.pages > 1}">
+                    <nav class="pagination-container" th:if="${members.pages > 0}">
                         <ul class="pagination">
                             <li th:classappend="${members.current == 1} ? 'disabled'">
-                                <a th:href="@{/manager/member/list(page=1,keyword=${keyword})}">首页</a>
+                                <a th:href="@{/manager/users(page=1,keyword=${keyword})}">首页</a>
                             </li>
                             <li th:classappend="${members.current == 1} ? 'disabled'">
-                                <a th:href="@{/manager/member/list(page=${members.current - 1},keyword=${keyword})}">上一页</a>
+                                <a th:href="@{/manager/users(page=${members.current - 1},keyword=${keyword})}">上一页</a>
                             </li>
                             <li th:each="p : ${#numbers.sequence(1, members.pages)}" th:classappend="${p == members.current} ? 'active'">
-                                <a th:href="@{/manager/member/list(page=${p},keyword=${keyword})}" th:text="${p}"></a>
+                                <a th:href="@{/manager/users(page=${p},keyword=${keyword})}" th:text="${p}"></a>
                             </li>
                             <li th:classappend="${members.current == members.pages} ? 'disabled'">
-                                <a th:href="@{/manager/member/list(page=${members.current + 1},keyword=${keyword})}">下一页</a>
+                                <a th:href="@{/manager/users(page=${members.current + 1},keyword=${keyword})}">下一页</a>
                             </li>
                             <li th:classappend="${members.current == members.pages} ? 'disabled'">
-                                <a th:href="@{/manager/member/list(page=${members.pages},keyword=${keyword})}">末页</a>
+                                <a th:href="@{/manager/users(page=${members.pages},keyword=${keyword})}">末页</a>
                             </li>
                         </ul>
                     </nav>

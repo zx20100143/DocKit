@@ -30,11 +30,13 @@ public class Book {
     private Integer commentCount;
     private String cover;
     private String theme;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private Integer historyCount;
     private Integer isEnableShare;
     /** 作者/创建者id */
     private Integer memberId;
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime modifyTime;
     private Long version;
     private Integer isUseFirstDocument;

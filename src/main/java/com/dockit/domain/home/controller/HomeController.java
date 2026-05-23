@@ -35,7 +35,7 @@ public class HomeController {
             return "redirect:/login";
         }
         Long memberId = userDetails != null ? userDetails.getMember().getId() : null;
-        IPage<Book> books = bookService.listPublicBooks(page, 18, keyword, null);
+        IPage<Book> books = bookService.listBooksForHome(memberId, page, 18, keyword);
         model.addAttribute("books", books);
         model.addAttribute("keyword", keyword);
         model.addAttribute("member", userDetails != null ? userDetails.getMember() : null);
