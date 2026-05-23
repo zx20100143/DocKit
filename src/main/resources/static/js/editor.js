@@ -332,32 +332,70 @@ function showSuccess($msg, $id) {
 }
 
 window.documentHistory = function () {
-    locales = {
-        'zh-CN': {
-            hisVer: '历史版本',
-        },
-        'en': {
-            hisVer: 'Historic version',
-        }
+    if (!window.selectNode) {
+        layer.msg('请先选择一个文档');
+        return;
     }
-    layer.open({
-        type: 2,
-        title: locales[lang].hisVer,
-        shadeClose: true,
-        shade: 0.8,
-        area: ['700px', '80%'],
-        content: window.historyURL + "?identify=" + window.book.identify + "&doc_id=" + window.selectNode.id,
-        end: function () {
-            if (window.SelectedId) {
-                var selected = {
-                    node: {
-                        id: window.SelectedId
-                    }
-                };
-                window.loadDocument(selected);
-                window.SelectedId = null;
-            }
+    var docId = window.selectNode.id;
+    var identify = window.book.identify;
+    var historyListEl = document.getElementById('historyList');
+    historyListEl.innerHTML = '<p class="text-center"><i class="fa fa-spinner fa-spin"></i> 加载中...</p>';
+    $('#documentHistoryModal').modal('show');
+
+    $.get('/books/' + identify + '/history', { id: docId }).done(function (res) {
+        if (res.errcode !== 0) {
+            historyListEl.innerHTML = '<p class="text-danger text-center">加载失败：' + (res.message || '未知错误') + '</p>';
+            return;
         }
+        var records = res.data && res.data.records ? res.data.records : [];
+        if (records.length === 0) {
+            historyListEl.innerHTML = '<p class="text-muted text-center">暂无历史记录</p>';
+            return;
+        }
+        var html = '<div class="table-responsive"><table class="table table-hover">'
+            + '<thead><tr><td>#</td><td>修改时间</td><td>修改人</td><td>操作</td></tr></thead><tbody>';
+        for (var i = 0; i < records.length; i++) {
+            var r = records[i];
+            html += '<tr>'
+                + '<td>' + (i + 1) + '</td>'
+                + '<td>' + (r.modifyTime || '') + '</td>'
+                + '<td>' + (r.actionName || '') + '</td>'
+                + '<td><button class="btn btn-xs btn-primary rollback-btn" data-history-id="' + r.historyId + '">回滚</button></td>'
+                + '</tr>';
+        }
+        html += '</tbody></table></div>';
+        historyListEl.innerHTML = html;
+
+        $(historyListEl).find('.rollback-btn').on('click', function () {
+            var historyId = $(this).data('history-id');
+            var $btn = $(this);
+            $btn.prop('disabled', true).text('处理中...');
+            var xsrfToken = (document.cookie.match(/XSRF-TOKEN=([^;]+)/) || [])[1];
+            xsrfToken = xsrfToken ? decodeURIComponent(xsrfToken) : '';
+            $.ajax({
+                url: '/books/' + identify + '/rollback',
+                type: 'post',
+                headers: { 'X-XSRF-TOKEN': xsrfToken },
+                data: { docId: docId, historyId: historyId },
+                dataType: 'json',
+                success: function (r) {
+                    $btn.prop('disabled', false).text('回滚');
+                    if (r.errcode === 0) {
+                        $('#documentHistoryModal').modal('hide');
+                        window.loadDocument({ node: { id: docId } });
+                        layer.msg('回滚成功');
+                    } else {
+                        layer.msg(r.message || '回滚失败');
+                    }
+                },
+                error: function () {
+                    $btn.prop('disabled', false).text('回滚');
+                    layer.msg('网络错误');
+                }
+            });
+        });
+    }).fail(function () {
+        historyListEl.innerHTML = '<p class="text-danger text-center">加载失败</p>';
     });
 };
 
