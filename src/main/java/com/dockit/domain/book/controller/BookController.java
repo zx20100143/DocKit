@@ -218,6 +218,33 @@ public class BookController {
         }
     }
 
+    /** POST /book/import - 从 zip 文件导入知识库 */
+    @PostMapping("/book/import")
+    @ResponseBody
+    public R<Map<String, Object>> importBook(
+            @AuthenticationPrincipal DocKitUserDetails userDetails,
+            @RequestParam("book_name") String bookName,
+            @RequestParam(name = "identify", required = false) String identify,
+            @RequestParam(name = "description", defaultValue = "") String description,
+            @RequestParam(name = "privately_owned", defaultValue = "0") Integer privatelyOwned,
+            @RequestParam("import-file") MultipartFile file) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
+        if (bookName == null || bookName.isBlank()) return R.fail("项目标题不能为空");
+        if (file == null || file.isEmpty()) return R.fail("请选择要导入的文件");
+        String filename = file.getOriginalFilename();
+        if (filename == null || !filename.toLowerCase().endsWith(".zip")) return R.fail("只支持 zip 格式文件");
+        try {
+            Book book = bookService.importBook(userDetails.getMember().getId(), bookName, identify,
+                    description, privatelyOwned, file);
+            Map<String, Object> data = new HashMap<>();
+            data.put("identify", book.getIdentify());
+            return R.ok(data);
+        } catch (Exception e) {
+            log.error("导入项目失败", e);
+            return R.fail(e.getMessage());
+        }
+    }
+
     /** GET /books/{identify}/teams - 知识库团队 */
     @GetMapping("/books/{identify}/teams")
     public String teams(@PathVariable String identify,

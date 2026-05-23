@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.service.IService;
 import com.dockit.domain.book.entity.Book;
 import com.dockit.domain.book.entity.BookMember;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 
@@ -70,4 +71,8 @@ public interface BookService extends IService<Book> {
 
     /** 复制知识库（仅创始人可操作，复制书籍本体和文档树） */
     Book copyBook(Long memberId, String identify);
+
+    /** 从 zip 文件导入知识库 */
+    Book importBook(Long memberId, String bookName, String identify, String description,
+                    Integer privatelyOwned, MultipartFile file) throws Exception;
 }

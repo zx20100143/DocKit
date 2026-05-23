@@ -32,6 +32,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import org.springframework.web.multipart.MultipartFile;
+
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -457,5 +459,108 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         IPage<Book> result = this.page(new Page<>(page, size), q);
         enrichBookOwnerNames(result.getRecords());
         return result;
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public Book importBook(Long memberId, String bookName, String identify, String description,
+                           Integer privatelyOwned, MultipartFile file) throws Exception {
+        // 校验并生成标识
+        if (!StringUtils.hasText(identify)) {
+            identify = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
+        }
+        if (this.count(new LambdaQueryWrapper<Book>().eq(Book::getIdentify, identify)) > 0) {
+            throw new BusinessException(ResultCode.BOOK_IDENTIFY_EXISTS);
+        }
+        // 创建书籍
+        Book book = new Book();
+        book.setBookName(bookName);
+        book.setIdentify(identify);
+        book.setOwnerId(memberId);
+        book.setDescription(description != null ? description : "");
+        book.setEditor("markdown");
+        book.setPrivatelyOwned(privatelyOwned != null ? privatelyOwned : 0);
+        book.setTheme("default");
+        book.setCommentStatus("open");
+        book.setDocCount(0);
+        book.setVersion(System.currentTimeMillis());
+        this.save(book);
+
+        // 创建者加入书籍（创始人角色）
+        BookMember bm = new BookMember();
+        bm.setBookId(book.getId());
+        bm.setMemberId(memberId);
+        bm.setRoleId(DocKitConst.BOOK_ROLE_FOUNDER);
+        bookMemberMapper.insert(bm);
+
+        // 后台异步导入 zip 文件中的 Markdown 文档
+        importBookAsync(book.getId(), memberId, file.getBytes());
+
+        return book;
+    }
+
+    @Async
+    public void importBookAsync(Long bookId, Long memberId, byte[] zipBytes) {
+        try (java.util.zip.ZipInputStream zis = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(zipBytes))) {
+            java.util.zip.ZipEntry entry;
+            int order = 0;
+            while ((entry = zis.getNextEntry()) != null) {
+                if (entry.isDirectory()) { zis.closeEntry(); continue; }
+                String name = entry.getName();
+                // 只处理 .md 和 .markdown 文件
+                if (!name.toLowerCase().endsWith(".md") && !name.toLowerCase().endsWith(".markdown")) {
+                    zis.closeEntry(); continue;
+                }
+                // 读取文件内容
+                byte[] buf = zis.readAllBytes();
+                String markdown = new String(buf, java.nio.charset.StandardCharsets.UTF_8)
+                        .replace("\uFEFF", ""); // 去 BOM
+                // 文档名取文件名（无扩展名）
+                String fname = new java.io.File(name).getName();
+                String docName = fname.replaceAll("\\.(md|markdown)$", "");
+                if (docName.isBlank()) docName = "未命名文档";
+                // 生成 identify
+                String docIdentify = name.replaceAll("[/\\\\]", "-")
+                        .replaceAll("\\.(md|markdown)$", "")
+                        .replaceAll("[^a-zA-Z0-9_\\-.]", "-")
+                        .toLowerCase();
+                if (docIdentify.isBlank() || !docIdentify.matches("[a-zA-Z].*")) {
+                    docIdentify = "doc-" + docIdentify;
+                }
+                if (docIdentify.length() > 50) docIdentify = docIdentify.substring(0, 50);
+                // 避免重复
+                if (documentMapper.selectCount(new LambdaQueryWrapper<Document>()
+                        .eq(Document::getBookId, bookId).eq(Document::getIdentify, docIdentify)) > 0) {
+                    docIdentify = docIdentify + "-" + Long.toString(System.currentTimeMillis(), 36);
+                }
+                // 渲染 HTML
+                String html = markdownService.render(markdown);
+
+                Document doc = new Document();
+                doc.setBookId(bookId);
+                doc.setParentId(0L);
+                doc.setDocName(docName);
+                doc.setIdentify(docIdentify);
+                doc.setOrderSort(order++);
+                doc.setMarkdown(markdown);
+                doc.setContent(html);
+                doc.setRelease(html);
+                doc.setIsOpen(0);
+                doc.setAuthorId(memberId);
+                doc.setCreateTime(LocalDateTime.now());
+                doc.setModifyTime(LocalDateTime.now());
+                doc.setVersion(System.currentTimeMillis());
+                documentMapper.insert(doc);
+
+                // 更新书籍文档数
+                this.baseMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Book>()
+                        .eq(Book::getBookId, bookId.intValue()).setSql("doc_count = doc_count + 1"));
+                zis.closeEntry();
+            }
+            log.info("导入书籍 {} 完成", bookId);
+        } catch (Exception e) {
+            log.error("导入书籍 {} 失败", bookId, e);
+        }
     }
 }
