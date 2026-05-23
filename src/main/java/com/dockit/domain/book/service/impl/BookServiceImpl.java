@@ -12,10 +12,16 @@ import com.dockit.domain.book.entity.BookMember;
 import com.dockit.domain.book.mapper.BookMapper;
 import com.dockit.domain.book.mapper.BookMemberMapper;
 import com.dockit.domain.book.service.BookService;
+import com.dockit.domain.attachment.entity.Attachment;
+import com.dockit.domain.attachment.mapper.AttachmentMapper;
 import com.dockit.domain.document.entity.Document;
 import com.dockit.domain.document.mapper.DocumentMapper;
 import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.member.mapper.MemberMapper;
+import com.dockit.domain.team.entity.TeamBook;
+import com.dockit.domain.team.mapper.TeamBookMapper;
+import com.dockit.domain.template.entity.MdTemplate;
+import com.dockit.domain.template.mapper.TemplateMapper;
 import com.dockit.infra.markdown.MarkdownService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,6 +35,7 @@ import org.springframework.util.StringUtils;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
@@ -41,6 +48,9 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     private final DocumentMapper documentMapper;
     private final MemberMapper memberMapper;
     private final MarkdownService markdownService;
+    private final AttachmentMapper attachmentMapper;
+    private final TeamBookMapper teamBookMapper;
+    private final TemplateMapper templateMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -101,10 +111,23 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
 
     @Override
     @Transactional(rollbackFor = Exception.class)
+    @CacheEvict(value = "book:detail", key = "#identify")
     public void deleteBook(Long memberId, String identify) {
         Book book = getAndCheckPermission(memberId, identify, DocKitConst.BOOK_ROLE_FOUNDER);
-        book.setIsDeleted(1);
-        this.updateById(book);
+        Long bookId = book.getId();
+        // 级联物理删除（与 Go 版 ThoroughDeleteBook 对齐）
+        // 1. 删除附件
+        attachmentMapper.delete(new LambdaQueryWrapper<Attachment>().eq(Attachment::getBookId, bookId));
+        // 2. 删除文档
+        documentMapper.delete(new LambdaQueryWrapper<Document>().eq(Document::getBookId, bookId));
+        // 3. 删除成员关系
+        bookMemberMapper.delete(new LambdaQueryWrapper<BookMember>().eq(BookMember::getBookId, bookId));
+        // 4. 删除团队关系
+        teamBookMapper.delete(new LambdaQueryWrapper<TeamBook>().eq(TeamBook::getBookId, bookId));
+        // 5. 删除模板
+        templateMapper.delete(new LambdaQueryWrapper<MdTemplate>().eq(MdTemplate::getBookId, bookId));
+        // 6. 物理删除知识库本身
+        this.removeById(bookId);
     }
 
     @Override
@@ -124,6 +147,45 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         }
         if (itemId != null && itemId > 0) {
             q.eq(Book::getItemId, itemId);
+        }
+        q.orderByDesc(Book::getCreateTime);
+        IPage<Book> result = this.page(new Page<>(page, size), q);
+        enrichBookOwnerNames(result.getRecords());
+        return result;
+    }
+
+    @Override
+    public IPage<Book> listAllBooks(int page, int size, String keyword) {
+        LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<>();
+        if (StringUtils.hasText(keyword)) {
+            q.and(w -> w.like(Book::getBookName, keyword).or().like(Book::getDescription, keyword));
+        }
+        q.orderByDesc(Book::getCreateTime);
+        IPage<Book> result = this.page(new Page<>(page, size), q);
+        enrichBookOwnerNames(result.getRecords());
+        return result;
+    }
+
+    @Override
+    public IPage<Book> listBooksForHome(Long memberId, int page, int size, String keyword) {
+        if (memberId == null) {
+            return listPublicBooks(page, size, keyword, null);
+        }
+        // 查出登录用户参与的所有知识库 ID（包括自己创建的私有书）
+        List<BookMember> bms = bookMemberMapper.selectList(
+                new LambdaQueryWrapper<BookMember>().eq(BookMember::getMemberId, memberId));
+        LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<>();
+        if (bms.isEmpty()) {
+            q.eq(Book::getPrivatelyOwned, 0);
+        } else {
+            Set<Integer> myBookIds = bms.stream()
+                    .map(bm -> bm.getBookId().intValue())
+                    .collect(Collectors.toSet());
+            // 公开书 OR 用户参与的书（含私有）
+            q.and(w -> w.eq(Book::getPrivatelyOwned, 0).or().in(Book::getBookId, myBookIds));
+        }
+        if (StringUtils.hasText(keyword)) {
+            q.and(w -> w.like(Book::getBookName, keyword).or().like(Book::getDescription, keyword));
         }
         q.orderByDesc(Book::getCreateTime);
         IPage<Book> result = this.page(new Page<>(page, size), q);
@@ -264,10 +326,12 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
 
     @Override
     public java.util.List<Book> listByItemset(Long itemsetId) {
-        return this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
+        java.util.List<Book> books = this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
                 .eq(Book::getItemId, itemsetId)
                 .eq(Book::getPrivatelyOwned, 0)
                 .orderByDesc(Book::getCreateTime));
+        enrichBookOwnerNames(books);
+        return books;
     }
 
     @Override
