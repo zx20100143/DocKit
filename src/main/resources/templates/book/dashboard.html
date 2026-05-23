@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${book.bookName + ' - 概要 - Powered by DocKit'}">概要</title>
+    <title th:text="${'概要 - Powered by DocKit'}">概要</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -14,10 +14,12 @@
         <div class="row">
             <div class="page-left">
                 <ul class="menu">
-                    <li class="active"><a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="item"><i class="fa fa-paint-brush" aria-hidden="true"></i> 概要</a></li>
-                    <li><a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 成员</a></li>
-                    <li><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-users" aria-hidden="true"></i> 团队</a></li>
-                    <li><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-cog" aria-hidden="true"></i> 设置</a></li>
+                    <li class="active"><a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="item"><i class="fa fa-dashboard" aria-hidden="true"></i> 概要</a></li>
+                    <th:block th:if="${role == 0 || role == 1}">
+                        <li><a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 成员</a></li>
+                        <li><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-group" aria-hidden="true"></i> 团队</a></li>
+                        <li><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-gear" aria-hidden="true"></i> 设置</a></li>
+                    </th:block>
                 </ul>
             </div>
             <div class="page-right">
@@ -28,39 +30,58 @@
                             <span th:text="${book.bookName}">项目名称</span>
                         </strong>
                         <div class="pull-right">
-                            <a th:href="@{/books/{id}/edit(id=${book.identify})}" class="btn btn-default btn-sm" target="_blank">
-                                <i class="fa fa-edit" aria-hidden="true"></i> 编辑
-                            </a>
-                            <a th:href="@{/books/{id}(id=${book.identify})}" class="btn btn-default btn-sm" target="_blank">
+                            <th:block th:if="${role != 3}">
+                                <a th:href="@{/books/{id}/edit(id=${book.identify})}" class="btn btn-default btn-sm pull-right" target="_blank">
+                                    <i class="fa fa-edit" aria-hidden="true"></i> 编辑
+                                </a>
+                            </th:block>
+                            <a th:href="@{/books/{id}(id=${book.identify})}" class="btn btn-default btn-sm pull-right" style="margin-right: 5px;" target="_blank">
                                 <i class="fa fa-eye" aria-hidden="true"></i> 阅读
                             </a>
-                            <button class="btn btn-success btn-sm" id="btnRelease">
-                                <i class="fa fa-upload" aria-hidden="true"></i> 发布
-                            </button>
+                            <th:block th:if="${role == 0 || role == 1 || role == 2}">
+                                <button class="btn btn-default btn-sm pull-right" style="margin-right: 5px;" id="btnRelease">
+                                    <i class="fa fa-upload" aria-hidden="true"></i> 发布
+                                </button>
+                            </th:block>
                         </div>
                         <div class="clearfix"></div>
                     </div>
                 </div>
-                <div class="box-body" style="padding:20px">
-                    <div class="row">
-                        <div class="col-sm-4">
-                            <a th:href="@{/books/{id}(id=${book.identify})}" target="_blank">
-                                <img th:src="${book.cover != null && !#strings.isEmpty(book.cover)} ? ${book.cover} : '/static/images/book.jpg'"
-                                     class="cover img-responsive" style="max-width:200px;border:1px solid #eee;"
-                                     onerror="this.src='/static/images/book.jpg'"/>
-                            </a>
+                <div class="box-body">
+                    <div class="dashboard">
+                        <div class="pull-left" style="width:200px;margin-bottom:15px;">
+                            <div class="book-image">
+                                <a th:href="@{/books/{id}(id=${book.identify})}" target="_blank">
+                                    <img th:src="${book.cover != null && !#strings.isEmpty(book.cover)} ? ${book.cover} : '/static/images/book.jpg'"
+                                         style="border:1px solid #666;width:175px;"
+                                         onerror="this.src='/static/images/book.jpg'"/>
+                                </a>
+                            </div>
                         </div>
-                        <div class="col-sm-8">
-                            <p>创建者： <span th:text="${book.createName ?: 'admin'}"></span></p>
-                            <p>文档数量： <span th:text="${book.docCount ?: 0}"></span> 篇</p>
-                            <p>创建时间： <span th:text="${#temporals.format(book.createTime, 'yyyy-MM-dd HH:mm:ss')}"></span></p>
-                            <p>修改时间： <span th:text="${book.modifyTime != null ? #temporals.format(book.modifyTime, 'yyyy-MM-dd HH:mm:ss') : '-'}"></span></p>
-                            <p>项目角色：
-                                <span th:text="${role == 0 ? '创始人' : role == 1 ? '管理员' : role == 2 ? '编辑者' : '观察者'}"></span>
-                            </p>
-                            <p>项目描述：</p>
-                            <p th:text="${book.description}"></p>
+                        <div class="list">
+                            <span class="title">创建者：</span>
+                            <span class="body" th:text="${book.createName ?: 'admin'}"></span>
                         </div>
+                        <div class="list">
+                            <span class="title">文档数量：</span>
+                            <span class="body"><span th:text="${book.docCount ?: 0}"></span> 篇</span>
+                        </div>
+                        <div class="list">
+                            <span class="title">创建时间：</span>
+                            <span class="body" th:text="${#temporals.format(book.createTime, 'yyyy-MM-dd HH:mm:ss')}"></span>
+                        </div>
+                        <div class="list">
+                            <span class="title">修改时间：</span>
+                            <span class="body" th:text="${book.modifyTime != null ? #temporals.format(book.modifyTime, 'yyyy-MM-dd HH:mm:ss') : '-'}"></span>
+                        </div>
+                        <div class="list">
+                            <span class="title">项目角色：</span>
+                            <span class="body" th:text="${role == 0 ? '创始人' : role == 1 ? '管理员' : role == 2 ? '编辑者' : '观察者'}"></span>
+                        </div>
+                        <div class="list">
+                            <span class="title">项目描述：</span>
+                        </div>
+                        <div class="summary" th:text="${book.description}"></div>
                     </div>
                 </div>
             </div>
