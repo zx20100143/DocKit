@@ -151,7 +151,12 @@ public class AccountController {
     @PostMapping("/find_password")
     @ResponseBody
     public R<?> doFindPassword(@RequestParam @NotBlank String email,
+                               @RequestParam(defaultValue = "") String code,
                                HttpServletRequest request) {
+        // 验证码校验
+        if (!captchaService.verify(request, code)) {
+            return R.fail("验证码错误或已过期");
+        }
         try {
             String siteUrl = request.getScheme() + "://" + request.getServerName()
                     + (request.getServerPort() != 80 && request.getServerPort() != 443
