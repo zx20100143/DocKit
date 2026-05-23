@@ -2,6 +2,8 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
     <title>我的项目 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
@@ -228,12 +230,9 @@
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 <script>
-    // 从 Cookie 中读取 XSRF-TOKEN，并为所有 AJAX 请求设置 X-XSRF-TOKEN header
-    function getXsrfToken() {
-        var match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
-        return match ? decodeURIComponent(match[1]) : '';
-    }
-    $.ajaxSetup({ headers: { 'X-XSRF-TOKEN': getXsrfToken() } });
+    var csrf = $("meta[name='_csrf']").attr("content");
+    var csrfHeader = $("meta[name='_csrf_header']").attr("content") || 'X-XSRF-TOKEN';
+    $.ajaxSetup({ headers: { [csrfHeader]: csrf } });
 
     function deleteBook(identify) {
         $("#deleteBookIdentify").val(identify);
@@ -350,7 +349,7 @@
                 data: formData,
                 processData: false,
                 contentType: false,
-                headers: { "X-XSRF-TOKEN": getXsrfToken() },
+                headers: { [csrfHeader]: csrf },
                 success: function(res) {
                     $("#btnImport").prop("disabled", false).text("导入");
                     if (res.errcode === 0) {
