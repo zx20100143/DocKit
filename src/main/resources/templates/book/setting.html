@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${book.bookName + ' - 设置'}">项目设置</title>
+    <title th:text="${'设置 - ' + book.bookName + ' - Powered by DocKit'}">项目设置</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/bootstrap/plugins/bootstrap-switch/css/bootstrap3/bootstrap-switch.min.css}"/>
@@ -17,9 +17,11 @@
             <div class="page-left">
                 <ul class="menu">
                     <li><a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="item"><i class="fa fa-dashboard" aria-hidden="true"></i> 概要</a></li>
+                    <th:block th:if="${role <= 1}">
                     <li><a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 成员</a></li>
-                    <li th:if="${role <= 1}"><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-users" aria-hidden="true"></i> 团队</a></li>
-                    <li class="active"><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-cog" aria-hidden="true"></i> 设置</a></li>
+                    <li><a th:href="@{/books/{id}/teams(id=${book.identify})}" class="item"><i class="fa fa-group" aria-hidden="true"></i> 团队</a></li>
+                    <li class="active"><a th:href="@{/books/{id}/setting(id=${book.identify})}" class="item"><i class="fa fa-gear" aria-hidden="true"></i> 设置</a></li>
+                    </th:block>
                 </ul>
             </div>
             <div class="page-right">
