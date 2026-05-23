@@ -2,7 +2,7 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${'成员 - Powered by DocKit'}">成员管理</title>
+    <title th:text="${'成员 - ' + book.bookName + ' - Powered by DocKit'}">成员管理</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
@@ -89,7 +89,7 @@
                         </div>
                     </div>
                     <!-- 分页 -->
-                    <nav class="pagination-container">
+                    <nav class="pagination-container" th:if="${totalPages > 1}">
                         <ul class="pagination">
                             <li><a th:href="@{/books/{id}/member/list(id=${identify},page=1)}">首页</a></li>
                             <li><a th:href="@{/books/{id}/member/list(id=${identify},page=${currentPage > 1 ? currentPage - 1 : 1})}">上一页</a></li>
