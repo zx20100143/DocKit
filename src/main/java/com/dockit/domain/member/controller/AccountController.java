@@ -178,7 +178,12 @@ public class AccountController {
     @ResponseBody
     public R<?> doResetPassword(@RequestParam String token,
                                 @RequestParam @NotBlank String password,
-                                @RequestParam @NotBlank String confirmPassword) {
+                                @RequestParam @NotBlank String confirmPassword,
+                                @RequestParam(defaultValue = "") String code,
+                                HttpServletRequest request) {
+        if (!captchaService.verify(request, code)) {
+            return R.fail("验证码错误或已过期");
+        }
         if (!password.equals(confirmPassword)) {
             return R.fail("两次密码不一致");
         }
