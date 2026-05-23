@@ -83,6 +83,26 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         bm.setMemberId(memberId);
         bm.setRoleId(DocKitConst.BOOK_ROLE_FOUNDER);
         bookMemberMapper.insert(bm);
+
+        // 自动创建默认空白文档
+        Document blankDoc = new Document();
+        blankDoc.setBookId(book.getId());
+        blankDoc.setParentId(0L);
+        blankDoc.setDocName("空白文档");
+        blankDoc.setIdentify(identify + "-" + Long.toString(System.currentTimeMillis(), 36));
+        blankDoc.setOrderSort(0);
+        blankDoc.setMarkdown("");
+        blankDoc.setContent("");
+        blankDoc.setRelease("");
+        blankDoc.setIsOpen(0);
+        blankDoc.setAuthorId(memberId);
+        blankDoc.setCreateTime(LocalDateTime.now());
+        blankDoc.setModifyTime(LocalDateTime.now());
+        blankDoc.setVersion(System.currentTimeMillis());
+        documentMapper.insert(blankDoc);
+        this.baseMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Book>()
+                .eq(Book::getBookId, book.getId().intValue()).setSql("doc_count = doc_count + 1"));
+
         return book;
     }
 
