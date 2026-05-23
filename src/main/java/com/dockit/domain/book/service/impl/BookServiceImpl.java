@@ -141,6 +141,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     @Override
     public IPage<Book> listPublicBooks(int page, int size, String keyword, Long itemId) {
         LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<Book>()
+                .eq(Book::getStatus, 0)
                 .eq(Book::getPrivatelyOwned, 0);
         if (StringUtils.hasText(keyword)) {
             q.and(w -> w.like(Book::getBookName, keyword).or().like(Book::getDescription, keyword));
@@ -156,7 +157,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
 
     @Override
     public IPage<Book> listAllBooks(int page, int size, String keyword) {
-        LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<>();
+        LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<Book>().eq(Book::getStatus, 0);
         if (StringUtils.hasText(keyword)) {
             q.and(w -> w.like(Book::getBookName, keyword).or().like(Book::getDescription, keyword));
         }
@@ -175,6 +176,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         List<BookMember> bms = bookMemberMapper.selectList(
                 new LambdaQueryWrapper<BookMember>().eq(BookMember::getMemberId, memberId));
         LambdaQueryWrapper<Book> q = new LambdaQueryWrapper<>();
+        q.eq(Book::getStatus, 0);
         if (bms.isEmpty()) {
             q.eq(Book::getPrivatelyOwned, 0);
         } else {
@@ -203,7 +205,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
                 .collect(Collectors.toMap(BookMember::getBookId, BookMember::getRoleId, (a, b) -> a));
         List<Long> bookIds = bms.stream().map(BookMember::getBookId).toList();
         IPage<Book> result = this.page(new Page<>(page, size),
-                new LambdaQueryWrapper<Book>().in(Book::getBookId, bookIds).orderByDesc(Book::getCreateTime));
+                new LambdaQueryWrapper<Book>().eq(Book::getStatus, 0).in(Book::getBookId, bookIds).orderByDesc(Book::getCreateTime));
         enrichBookOwnerNames(result.getRecords());
         result.getRecords().forEach(b -> b.setRoleId(bookRoleMap.getOrDefault(b.getId(), 3)));
         return result;
