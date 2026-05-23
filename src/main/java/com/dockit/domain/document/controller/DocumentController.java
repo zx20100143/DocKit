@@ -89,7 +89,9 @@ public class DocumentController {
                 }
             }
             String body = doc != null ? (doc.getRelease() != null ? doc.getRelease() : (doc.getContent() != null ? doc.getContent() : "")) : "";
-            body += "<div class='wiki-bottom-left'>上一篇：<a href='/books/" + identify + "/" + prevPath + "'>" + (prevPath.isEmpty() ? "" : getPrevNextName(flat, prevPath)) + "</a><br/>下一篇：<a href='/books/" + identify + "/" + nextPath + "'>" + (nextPath.isEmpty() ? "" : getPrevNextName(flat, nextPath)) + "</a><br/></div>";
+            String prevLink2 = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + getPrevNextName(flat, prevPath) + "</a>";
+            String nextLink2 = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + getPrevNextName(flat, nextPath) + "</a>";
+            body += "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>";
             String docName = doc != null ? doc.getDocName() : "";
             int viewCount = doc != null && doc.getViewCount() != null ? doc.getViewCount() : 0;
             response.setContentType("application/json;charset=UTF-8");
@@ -116,9 +118,9 @@ public class DocumentController {
         Long memberId = userDetails != null ? userDetails.getMember().getId() : null;
         Integer role = memberId != null ? bookService.getMemberRole(memberId, identify) : null;
 
-        // 私密知识库需验证权限
+        // 私密知识库需验证权限：已登录无权 → 403，未登录 → 登录页
         if (book.getPrivatelyOwned() == 1 && role == null) {
-            return "redirect:/login";
+            return userDetails == null ? "redirect:/login" : "redirect:/error/403";
         }
 
         List<DocumentTreeVO> tree = documentService.getDocumentTree(book.getId());
@@ -151,8 +153,8 @@ public class DocumentController {
         String rawContent = doc != null ? (doc.getRelease() != null ? doc.getRelease() : (doc.getContent() != null ? doc.getContent() : "")) : null;
         String fullContent = null;
         if (rawContent != null) {
-            String prevLink = prevPath.isEmpty() ? "" : "<a href='/books/" + identify + "/" + prevPath + "'>" + prevName + "</a>";
-            String nextLink = nextPath.isEmpty() ? "" : "<a href='/books/" + identify + "/" + nextPath + "'>" + nextName + "</a>";
+            String prevLink = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + prevName + "</a>";
+            String nextLink = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + nextName + "</a>";
             fullContent = rawContent + "<div class='wiki-bottom-left'>上一篇：" + prevLink + "<br/>下一篇：" + nextLink + "<br/></div>";
         }
 
@@ -174,12 +176,13 @@ public class DocumentController {
         }
     }
 
-    /** GET /books/{identify}/edit - 文档编辑器 */
-    @GetMapping("/books/{identify}/edit")
+    /** GET /books/{identify}/edit 和 /api/{identify}/edit/ - 文档编辑器（兼容 Go 版路由） */
+    @GetMapping({"/books/{identify}/edit", "/api/{identify}/edit/"})
     public String editPage(@PathVariable String identify,
                            @RequestParam(required = false) Long id,
                            @AuthenticationPrincipal DocKitUserDetails userDetails,
                            Model model) {
+        if (userDetails == null) return "redirect:/login";
         Book book = bookService.getByIdentify(identify);
         Integer role = bookService.getMemberRole(userDetails.getMember().getId(), identify);
         if (role == null || role > 2) return "redirect:/error/403";
