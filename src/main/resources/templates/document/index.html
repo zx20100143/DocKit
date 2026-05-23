@@ -295,10 +295,7 @@
             var item = {id: n.identify, text: n.docName, a_attr:{'data-identify': n.identify}};
             if(n.children && n.children.length > 0){
                 item.children = buildTreeData(n.children, depth + 1);
-                // 只展开第一级节点，与 Go 版 foldSetting=first 对齐
-                if(depth === 0){
-                    item.state = {opened: true};
-                }
+                // 默认折叠，与 Go 版 foldSetting=first 行为一致（只展开选中文档所在节点）
             }
             result.push(item);
         }
