@@ -334,7 +334,7 @@
                     list.append('<div class="comment-item" style="border-bottom:1px solid #eee;padding:10px 0;"><strong>' + (c.author || '匿名') + '</strong>：' + $('<div/>').text(c.content).html() + '</div>');
                 });
             } else {
-                list.html('<p style="color:#999;padding:10px 0">暂无评论</p>');
+                list.empty();
             }
         });
     }
