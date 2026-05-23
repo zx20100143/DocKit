@@ -112,6 +112,15 @@
             <div class="modal-body">
                 <div id="addBookError" class="alert alert-danger" style="display:none"></div>
                 <div class="form-group required">
+                    <label>项目空间 <span class="text-danger">*</span></label>
+                    <select class="js-select2-itemset form-control" multiple="multiple" id="addBookItemId" name="itemId" style="width:100%">
+                        <th:block th:each="item : ${itemsets}">
+                            <option th:value="${item.id}" th:text="${item.itemName}" th:selected="${#lists.size(itemsets) == 1}"></option>
+                        </th:block>
+                    </select>
+                    <p class="text">每个项目必须归属一个项目空间，超级管理员可在后台管理和维护</p>
+                </div>
+                <div class="form-group required">
                     <label>项目名称 <span class="text-danger">*</span></label>
                     <input type="text" id="addBookName" class="form-control" placeholder="请输入项目名称（最多100个字符）" maxlength="100"/>
                     <p class="text">项目名称不能为空</p>
@@ -252,12 +261,14 @@
             }
             $("#addBookFormError").text("");
             $("#btnSaveBook").prop("disabled", true).text("处理中...");
+            var itemId = $("#addBookItemId").val();
             $.post("/book/create", {
                 bookName: bookName,
                 identify: $.trim($("#addBookIdentify").val()),
                 description: $.trim($("#addBookDesc").val()),
                 editor: $("input[name='addBookEditor']:checked").val(),
-                privatelyOwned: $("input[name='addBookPrivate']:checked").val()
+                privatelyOwned: $("input[name='addBookPrivate']:checked").val(),
+                itemId: itemId ? itemId[0] : ''
             }, function(res) {
                 $("#btnSaveBook").prop("disabled", false).text("保存");
                 if (res.errcode === 0) {
@@ -279,6 +290,22 @@
             $("input[name='addBookEditor'][value='cherry_markdown']").prop("checked", true);
             $("input[name='addBookPrivate'][value='0']").prop("checked", true);
         });
+
+        // 初始化项目空间 select2
+        if ($("#addBookItemId").length) {
+            $("#addBookItemId").select2({
+                dropdownParent: $("#addBookModal"),
+                placeholder: "选择项目空间",
+                ajax: {
+                    url: '/items/search',
+                    dataType: 'json',
+                    delay: 250,
+                    data: function(p) { return { q: p.term || '' }; },
+                    processResults: function(data) { return { results: data }; },
+                    cache: true
+                }
+            });
+        }
 
         $("#deleteBookForm").on("submit", function(e) {
             e.preventDefault();

@@ -11,7 +11,7 @@ import java.util.List;
 public interface BookService extends IService<Book> {
     /** 创建知识库 */
     Book createBook(Long memberId, String bookName, String identify, String description,
-                    String editor, Integer privatelyOwned);
+                    String editor, Integer privatelyOwned, Integer itemId);
 
     /** 更新知识库基本信息 */
     void updateBook(Long memberId, String identify, Book updateData);

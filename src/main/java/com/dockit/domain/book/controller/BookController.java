@@ -65,6 +65,8 @@ public class BookController {
         if (userDetails == null) return "redirect:/login";
         IPage<Book> books = bookService.listMyBooks(userDetails.getMember().getId(), page, 12);
         model.addAttribute("books", books);
+        // 传入项目空间列表供模态框使用
+        model.addAttribute("itemsets", itemsetService.list());
         return "book/mine";
     }
 
@@ -82,11 +84,12 @@ public class BookController {
                          @RequestParam(required = false) String identify,
                          @RequestParam(required = false) String description,
                          @RequestParam(defaultValue = "markdown") String editor,
-                         @RequestParam(defaultValue = "0") Integer privatelyOwned) {
+                         @RequestParam(defaultValue = "0") Integer privatelyOwned,
+                         @RequestParam(required = false) Integer itemId) {
         if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             Book book = bookService.createBook(userDetails.getMember().getId(),
-                    bookName, identify, description, editor, privatelyOwned);
+                    bookName, identify, description, editor, privatelyOwned, itemId);
             Map<String, Object> data = new HashMap<>();
             data.put("book_id", book.getId());
             data.put("identify", book.getIdentify());

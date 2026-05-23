@@ -57,7 +57,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     @Override
     @Transactional(rollbackFor = Exception.class)
     public Book createBook(Long memberId, String bookName, String identify,
-                           String description, String editor, Integer privatelyOwned) {
+                           String description, String editor, Integer privatelyOwned, Integer itemId) {
         if (!StringUtils.hasText(identify)) {
             identify = UUID.randomUUID().toString().replace("-", "").substring(0, 10);
         }
@@ -74,6 +74,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         book.setTheme("default");
         book.setCommentStatus("open");
         book.setDocCount(0);
+        if (itemId != null && itemId > 0) book.setItemId(itemId);
         book.setVersion(System.currentTimeMillis());
         this.save(book);
 
