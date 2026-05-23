@@ -92,6 +92,13 @@
                                     <label class="radio-inline"><input type="radio" th:checked="${book.commentStatus == 'open'}" name="commentStatus" value="open"/> 开启评论</label>
                                 </div>
                             </div>
+                            <!-- 私有书籍才显示访问密码 -->
+                            <div class="form-group" th:if="${book.privatelyOwned != null and book.privatelyOwned == 1}">
+                                <label>访问密码</label>
+                                <input type="text" class="form-control" name="bookPassword" id="bookPassword"
+                                       th:value="${book.bookPassword}" placeholder="设置后，无权限用户需输入密码才能访问"/>
+                                <p class="text">没有访问权限访问项目时需要提供的密码</p>
+                            </div>
                             <div class="form-group">
                                 <label>开启打印</label>
                                 <div class="controls">

@@ -105,6 +105,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         if (StringUtils.hasText(updateData.getPublisher())) book.setPublisher(updateData.getPublisher());
         if (updateData.getPrintState() != null) book.setPrintState(updateData.getPrintState());
         if (updateData.getItemId() != null) book.setItemId(updateData.getItemId());
+        if (updateData.getBookPassword() != null) book.setBookPassword(updateData.getBookPassword());
         book.setVersion(System.currentTimeMillis());
         this.updateById(book);
     }

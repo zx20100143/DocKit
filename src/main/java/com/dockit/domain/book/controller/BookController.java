@@ -153,7 +153,8 @@ public class BookController {
                                  @RequestParam(required = false) Integer isUseFirstDocument,
                                  @RequestParam(required = false) Integer autoSave,
                                  @RequestParam(required = false) Integer printState,
-                                 @RequestParam(required = false) Integer itemId) {
+                                 @RequestParam(required = false) Integer itemId,
+                                 @RequestParam(required = false) String bookPassword) {
         if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             Book updateData = new Book();
@@ -171,6 +172,7 @@ public class BookController {
             if (autoSave != null) updateData.setAutoSave(autoSave);
             if (printState != null) updateData.setPrintState(printState);
             if (itemId != null) updateData.setItemId(itemId);
+            if (bookPassword != null) updateData.setBookPassword(bookPassword);
             bookService.updateBook(userDetails.getMember().getId(), identify, updateData);
             return R.ok();
         } catch (Exception e) {
