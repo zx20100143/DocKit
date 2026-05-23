@@ -20,6 +20,8 @@ import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.member.mapper.MemberMapper;
 import com.dockit.domain.team.entity.TeamBook;
 import com.dockit.domain.team.mapper.TeamBookMapper;
+import com.dockit.domain.comment.entity.Comment;
+import com.dockit.domain.comment.mapper.CommentMapper;
 import com.dockit.domain.template.entity.MdTemplate;
 import com.dockit.domain.template.mapper.TemplateMapper;
 import com.dockit.infra.markdown.MarkdownService;
@@ -53,6 +55,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     private final AttachmentMapper attachmentMapper;
     private final TeamBookMapper teamBookMapper;
     private final TemplateMapper templateMapper;
+    private final CommentMapper commentMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -150,7 +153,9 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         teamBookMapper.delete(new LambdaQueryWrapper<TeamBook>().eq(TeamBook::getBookId, bookId));
         // 5. 删除模板
         templateMapper.delete(new LambdaQueryWrapper<MdTemplate>().eq(MdTemplate::getBookId, bookId));
-        // 6. 物理删除知识库本身
+        // 6. 删除评论
+        commentMapper.delete(new LambdaQueryWrapper<Comment>().eq(Comment::getBookId, bookId));
+        // 7. 物理删除知识库本身
         this.removeById(bookId);
     }
 
