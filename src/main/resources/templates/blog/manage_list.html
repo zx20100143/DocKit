@@ -96,7 +96,7 @@
             <div class="modal-footer">
                 <span id="delete-error-msg" class="error-message"></span>
                 <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
-                <button type="button" id="btnConfirmDelete" class="btn btn-danger">确认删除</button>
+                <button type="button" id="btnConfirmDelete" class="btn btn-danger">确定删除</button>
             </div>
         </div>
     </div>
@@ -121,7 +121,7 @@ $("#btnConfirmDelete").on("click", function() {
             location.reload();
         } else {
             $("#delete-error-msg").text(res.message);
-            btn.prop("disabled", false).text("确认删除");
+            btn.prop("disabled", false).text("确定删除");
         }
     });
 });
