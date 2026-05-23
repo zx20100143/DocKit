@@ -62,29 +62,31 @@ public class BookController {
         return "book/mine";
     }
 
-    /** GET /book/create - 新建知识库页面 */
+    /** GET /book/create - 新建知识库页面（后备独立页面，主入口为 /book/mine 内的模态框） */
     @GetMapping("/book/create")
     public String createPage() {
         return "book/create";
     }
 
-    /** POST /book/create - 创建知识库 */
+    /** POST /book/create - 创建知识库（支持 AJAX JSON 响应和普通 form 提交） */
     @PostMapping("/book/create")
-    public String create(@AuthenticationPrincipal DocKitUserDetails userDetails,
+    @ResponseBody
+    public R<Map<String, Object>> create(@AuthenticationPrincipal DocKitUserDetails userDetails,
                          @RequestParam String bookName,
                          @RequestParam(required = false) String identify,
                          @RequestParam(required = false) String description,
                          @RequestParam(defaultValue = "markdown") String editor,
-                         @RequestParam(defaultValue = "0") Integer privatelyOwned,
-                         RedirectAttributes ra) {
-        if (userDetails == null) return "redirect:/login";
+                         @RequestParam(defaultValue = "0") Integer privatelyOwned) {
+        if (userDetails == null) return R.unauthorized("未登录或登录已过期");
         try {
             Book book = bookService.createBook(userDetails.getMember().getId(),
                     bookName, identify, description, editor, privatelyOwned);
-            return "redirect:/books/" + book.getIdentify() + "/setting";
+            Map<String, Object> data = new HashMap<>();
+            data.put("book_id", book.getId());
+            data.put("identify", book.getIdentify());
+            return R.ok(data);
         } catch (Exception e) {
-            ra.addFlashAttribute("error", e.getMessage());
-            return "redirect:/book/create";
+            return R.fail(e.getMessage());
         }
     }
 

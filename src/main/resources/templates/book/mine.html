@@ -22,7 +22,8 @@
                 <div class="m-box">
                     <div class="box-head">
                         <strong class="box-title">项目列表</strong>
-                        <a th:href="@{/book/create}" class="btn btn-success btn-sm pull-right">添加项目</a>
+                        <button type="button" class="btn btn-success btn-sm pull-right"
+                                data-toggle="modal" data-target="#addBookModal">添加项目</button>
                         <button type="button" class="btn btn-primary btn-sm pull-right" style="margin-right:5px"
                                 data-toggle="modal" data-target="#importBookModal">导入项目</button>
                     </div>
@@ -100,6 +101,56 @@
     </div>
     <div th:replace="~{fragments/footer :: footer}"></div>
 </div>
+<!-- 添加项目模态框 -->
+<div class="modal fade" id="addBookModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document" style="min-width:820px">
+        <div class="modal-content">
+            <div class="modal-header">
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <h4 class="modal-title">添加项目</h4>
+            </div>
+            <div class="modal-body">
+                <div id="addBookError" class="alert alert-danger" style="display:none"></div>
+                <div class="form-group required">
+                    <label>项目名称 <span class="text-danger">*</span></label>
+                    <input type="text" id="addBookName" class="form-control" placeholder="请输入项目名称（最多100个字符）" maxlength="100"/>
+                    <p class="text">项目名称不能为空</p>
+                </div>
+                <div class="form-group required">
+                    <label>项目标识</label>
+                    <input type="text" id="addBookIdentify" class="form-control" placeholder="字母、数字或连字符，不填则自动生成"/>
+                    <p class="text">项目标识是项目的唯一标识，一旦创建不可修改</p>
+                </div>
+                <div class="form-group">
+                    <textarea id="addBookDesc" class="form-control" placeholder="请输入项目简介（可选）" style="height:90px"></textarea>
+                </div>
+                <div class="form-group">
+                    <div class="col-lg-4" style="padding-left:0">
+                        <label><input type="radio" name="addBookPrivate" value="0" checked/> 公开<span class="text">所有人可见</span></label>
+                    </div>
+                    <div class="col-lg-8">
+                        <label><input type="radio" name="addBookPrivate" value="1"/> 私密<span class="text">仅成员可见</span></label>
+                    </div>
+                    <div class="clearfix"></div>
+                </div>
+                <div class="form-group">
+                    <label>编辑器</label>
+                    <div>
+                        <label class="radio-inline"><input type="radio" name="addBookEditor" value="markdown"/> Markdown</label>
+                        <label class="radio-inline"><input type="radio" name="addBookEditor" value="cherry_markdown" checked/> Markdown (cherry)</label>
+                        <label class="radio-inline"><input type="radio" name="addBookEditor" value="new_html"/> Html (Quill)</label>
+                        <label class="radio-inline"><input type="radio" name="addBookEditor" value="html"/> Html (wangEditor)</label>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <span id="addBookFormError" style="color:red;margin-right:10px"></span>
+                <button type="button" class="btn btn-default" data-dismiss="modal">取消</button>
+                <button type="button" class="btn btn-success" id="btnSaveBook">保存</button>
+            </div>
+        </div>
+    </div>
+</div>
 <!-- 导入项目模态框 -->
 <div class="modal fade" id="importBookModal" tabindex="-1" role="dialog">
     <div class="modal-dialog" role="document">
@@ -142,8 +193,13 @@
 </div>
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
-<script th:inline="javascript">
-    var csrf = [[${_csrf.token}]];
+<script>
+    // 从 Cookie 中读取 XSRF-TOKEN，并为所有 AJAX 请求设置 X-XSRF-TOKEN header
+    function getXsrfToken() {
+        var match = document.cookie.match(/XSRF-TOKEN=([^;]+)/);
+        return match ? decodeURIComponent(match[1]) : '';
+    }
+    $.ajaxSetup({ headers: { 'X-XSRF-TOKEN': getXsrfToken() } });
 
     function deleteBook(identify) {
         $("#deleteBookIdentify").val(identify);
@@ -152,7 +208,7 @@
 
     function copyBook(identify) {
         if (!confirm("确定要复制该项目吗？将创建一个包含所有文档的副本。")) return;
-        $.post("/book/copy", {identify: identify, _csrf: csrf}, function(res) {
+        $.post("/book/copy", {identify: identify}, function(res) {
             if (res.errcode === 0) {
                 location.reload();
             } else {
@@ -162,10 +218,47 @@
     }
 
     $(function() {
+        // 添加项目模态框提交
+        $("#btnSaveBook").on("click", function() {
+            var bookName = $.trim($("#addBookName").val());
+            if (!bookName) {
+                $("#addBookFormError").text("项目名称不能为空");
+                return;
+            }
+            $("#addBookFormError").text("");
+            $("#btnSaveBook").prop("disabled", true).text("处理中...");
+            $.post("/book/create", {
+                bookName: bookName,
+                identify: $.trim($("#addBookIdentify").val()),
+                description: $.trim($("#addBookDesc").val()),
+                editor: $("input[name='addBookEditor']:checked").val(),
+                privatelyOwned: $("input[name='addBookPrivate']:checked").val()
+            }, function(res) {
+                $("#btnSaveBook").prop("disabled", false).text("保存");
+                if (res.errcode === 0) {
+                    $("#addBookModal").modal("hide");
+                    // 跳转到新建书籍的设置页
+                    window.location.href = "/books/" + res.data.identify + "/setting";
+                } else {
+                    $("#addBookFormError").text(res.message || "创建失败");
+                }
+            });
+        });
+
+        // 关闭模态框时清空表单
+        $("#addBookModal").on("hidden.bs.modal", function() {
+            $("#addBookName").val("");
+            $("#addBookIdentify").val("");
+            $("#addBookDesc").val("");
+            $("#addBookFormError").text("");
+            $("input[name='addBookEditor'][value='cherry_markdown']").prop("checked", true);
+            $("input[name='addBookPrivate'][value='0']").prop("checked", true);
+        });
+
         $("#deleteBookForm").on("submit", function(e) {
             e.preventDefault();
             var identify = $("#deleteBookIdentify").val();
-            $.post("/books/" + identify + "/book_delete", {_csrf: csrf}, function(res) {
+            $.post("/books/" + identify + "/book_delete", {}, function(res) {
                 if (res.errcode === 0) {
                     location.reload();
                 } else {
