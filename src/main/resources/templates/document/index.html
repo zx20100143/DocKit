@@ -261,7 +261,7 @@
             var docId = $('#doc_id').val();
             var bookId = $('#book_id').val();
             $.post('/comment/add', {docId: docId, bookId: bookId, content: content}, function(res){
-                if(res.status === 1){
+                if(res.errcode === 0){
                     $('#commentContent').val('');
                     loadComments(docId, 1);
                 } else {
@@ -332,7 +332,7 @@
         if(!docId) return;
         $.getJSON('/comment/list?docId=' + docId + '&page=' + page, function(res){
             var list = $('#commentList'); list.empty();
-            if(res.status === 1 && res.data && res.data.records && res.data.records.length > 0){
+            if(res.errcode === 0 && res.data && res.data.records && res.data.records.length > 0){
                 $.each(res.data.records, function(i, c){
                     list.append('<div class="comment-item" style="border-bottom:1px solid #eee;padding:10px 0;"><strong>' + (c.author || '匿名') + '</strong>：' + $('<div/>').text(c.content).html() + '</div>');
                 });

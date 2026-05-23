@@ -51,7 +51,7 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
         doc.setMarkdown("");
         doc.setContent("");
         doc.setRelease("");
-        doc.setIsOpen(book.getPrivatelyOwned() == 0 ? 1 : 0);
+        doc.setIsOpen(0); // 默认折叠，与 Go 版保持一致
         doc.setAuthorId(memberId);
         doc.setCreateTime(java.time.LocalDateTime.now());
         doc.setModifyTime(java.time.LocalDateTime.now());
@@ -204,9 +204,9 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
     public List<Document> searchInBook(Long bookId, String keyword) {
         return this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Document>()
                 .eq(Document::getBookId, bookId)
-                .and(w -> w.like(Document::getDocName, keyword)
+                .and(w -> w.like(Document::getDocumentName, keyword)
                         .or().like(Document::getMarkdown, keyword))
-                .select(Document::getDocumentId, Document::getDocName, Document::getIdentify, Document::getBookId)
+                .select(Document::getDocumentId, Document::getDocumentName, Document::getIdentify)
                 .last("LIMIT 20"));
     }
 

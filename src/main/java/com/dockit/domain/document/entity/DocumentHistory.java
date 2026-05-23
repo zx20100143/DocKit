@@ -18,6 +18,7 @@ public class DocumentHistory {
     private String markdown;
     private String content;
     private Integer memberId;
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime modifyTime;
     private Integer modifyAt;
     private Long version;

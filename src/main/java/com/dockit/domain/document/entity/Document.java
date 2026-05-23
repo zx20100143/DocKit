@@ -20,8 +20,10 @@ public class Document {
     @TableField(value = "`release`")
     private String release;
     private String content;
+    @TableField(fill = FieldFill.INSERT)
     private LocalDateTime createTime;
     private Integer memberId;
+    @TableField(fill = FieldFill.INSERT_UPDATE)
     private LocalDateTime modifyTime;
     private Integer modifyAt;
     private Long version;

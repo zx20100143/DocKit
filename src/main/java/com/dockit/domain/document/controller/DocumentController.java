@@ -456,8 +456,8 @@ public class DocumentController {
         }
     }
 
-    /** POST /books/{identify}/search - 知识库内搜索 */
-    @PostMapping("/books/{identify}/search")
+    /** GET /books/{identify}/search - 知识库内搜索 */
+    @GetMapping("/books/{identify}/search")
     @ResponseBody
     public R<List<Document>> searchInBook(@PathVariable String identify,
                                            @RequestParam String keyword,
