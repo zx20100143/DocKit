@@ -9,6 +9,8 @@ import com.dockit.common.result.ResultCode;
 import com.dockit.domain.book.entity.Book;
 import com.dockit.domain.book.mapper.BookMapper;
 import com.dockit.domain.book.mapper.BookMemberMapper;
+import com.dockit.domain.comment.entity.Comment;
+import com.dockit.domain.comment.mapper.CommentMapper;
 import com.dockit.domain.document.entity.Document;
 import com.dockit.domain.document.entity.DocumentHistory;
 import com.dockit.domain.document.mapper.DocumentHistoryMapper;
@@ -34,6 +36,7 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
     private final BookMemberMapper bookMemberMapper;
     private final DocumentHistoryMapper historyMapper;
     private final MarkdownService markdownService;
+    private final CommentMapper commentMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -114,6 +117,8 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
         this.removeById(docId);
         historyMapper.delete(new LambdaQueryWrapper<DocumentHistory>()
                 .eq(DocumentHistory::getDocumentId, docId));
+        commentMapper.delete(new LambdaQueryWrapper<Comment>()
+                .eq(Comment::getDocumentId, docId));
         bookMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Book>()
                 .eq(Book::getBookId, bookId).setSql("doc_count = doc_count - 1"));
     }
