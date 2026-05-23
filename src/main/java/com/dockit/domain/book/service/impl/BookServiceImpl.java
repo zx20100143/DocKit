@@ -327,11 +327,21 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     }
 
     @Override
-    public java.util.List<Book> listByItemset(Long itemsetId) {
-        java.util.List<Book> books = this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
+    public java.util.List<Book> listByItemset(Long itemsetId, Long memberId) {
+        java.util.List<Book> allBooks = this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
                 .eq(Book::getItemId, itemsetId)
-                .eq(Book::getPrivatelyOwned, 0)
+                .eq(Book::getStatus, 0)
                 .orderByDesc(Book::getCreateTime));
+        java.util.List<Book> books;
+        if (memberId != null && memberId > 0) {
+            // 已登录：公开知识库 + 用户有权限的私有知识库
+            final Long uid = memberId;
+            books = allBooks.stream().filter(b -> b.getPrivatelyOwned() == 0
+                    || bookMemberMapper.findRole(b.getId(), uid) != null).collect(java.util.stream.Collectors.toList());
+        } else {
+            // 未登录：只显示公开知识库
+            books = allBooks.stream().filter(b -> b.getPrivatelyOwned() == 0).collect(java.util.stream.Collectors.toList());
+        }
         enrichBookOwnerNames(books);
         return books;
     }

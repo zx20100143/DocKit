@@ -41,12 +41,14 @@ public class ItemsetController {
     @GetMapping("/items/{key}")
     public String list(@PathVariable String key,
                        @RequestParam(defaultValue = "1") int page,
+                       @AuthenticationPrincipal DocKitUserDetails userDetails,
                        Model model) {
         Itemset item = itemsetService.getOne(
                 new LambdaQueryWrapper<Itemset>().eq(Itemset::getItemKey, key));
         if (item == null) return "redirect:/items";
-        // 查询该空间下的书
-        List<Book> books = bookService.listByItemset(item.getId());
+        Long memberId = userDetails != null ? userDetails.getMember().getId() : null;
+        // 查询该空间下的书（已登录用户可见有权限的私有知识库）
+        List<Book> books = bookService.listByItemset(item.getId(), memberId);
         model.addAttribute("item", item);
         model.addAttribute("books", books);
         model.addAttribute("activePage", "items");

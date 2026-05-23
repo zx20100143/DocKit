@@ -24,6 +24,12 @@ public interface BookService extends IService<Book> {
     /** 公开知识库列表 */
     IPage<Book> listPublicBooks(int page, int size, String keyword, Long itemId);
 
+    /** 管理员查询所有知识库（包括私有） */
+    IPage<Book> listAllBooks(int page, int size, String keyword);
+
+    /** 首页知识库列表：公开 + 登录用户参与的私有书（对齐 Go 版 FindForHomeToPager） */
+    IPage<Book> listBooksForHome(Long memberId, int page, int size, String keyword);
+
     /** 我的知识库（包含参与的） */
     IPage<Book> listMyBooks(Long memberId, int page, int size);
 
@@ -49,7 +55,7 @@ public interface BookService extends IService<Book> {
     void sortDocuments(String identify, List<Long> docIds, List<Long> parentIds, List<Integer> sorts);
 
     /** 按项目空间列出书 */
-    List<Book> listByItemset(Long itemsetId);
+    List<Book> listByItemset(Long itemsetId, Long memberId);
 
     /** 设置知识库封面 */
     void updateCover(Long memberId, String identify, String coverPath);
