@@ -7,28 +7,28 @@
             <a th:href="@{/manager}" class="item"><i class="fa fa-dashboard" aria-hidden="true"></i> 仪表盘</a>
         </li>
         <li th:classappend="${#strings.equals(managerPage, 'users')} ? 'active'">
-            <a th:href="@{/manager/member/list}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 用户管理</a>
+            <a th:href="@{/manager/users}" class="item"><i class="fa fa-user" aria-hidden="true"></i> 用户管理</a>
         </li>
         <li th:classappend="${#strings.equals(managerPage, 'team')} ? 'active'">
             <a th:href="@{/manager/team}" class="item"><i class="fa fa-group" aria-hidden="true"></i> 团队管理</a>
         </li>
         <li th:classappend="${#strings.equals(managerPage, 'books')} ? 'active'">
-            <a th:href="@{/manager/book/list}" class="item"><i class="fa fa-book" aria-hidden="true"></i> 项目管理</a>
+            <a th:href="@{/manager/books}" class="item"><i class="fa fa-book" aria-hidden="true"></i> 项目管理</a>
         </li>
         <li th:classappend="${#strings.equals(managerPage, 'itemsets')} ? 'active'">
             <a th:href="@{/manager/itemsets}" class="item"><i class="fa fa-archive" aria-hidden="true"></i> 项目空间管理</a>
+        </li>
+        <li th:classappend="${#strings.equals(managerPage, 'comments')} ? 'active'">
+            <a th:href="@{/manager/comments}" class="item"><i class="fa fa-comments" aria-hidden="true"></i> 评论管理</a>
         </li>
         <li th:classappend="${#strings.equals(managerPage, 'setting')} ? 'active'">
             <a th:href="@{/manager/setting}" class="item"><i class="fa fa-cogs" aria-hidden="true"></i> 配置管理</a>
         </li>
         <li th:classappend="${#strings.equals(managerPage, 'attach')} ? 'active'">
-            <a th:href="@{/manager/attach}" class="item"><i class="fa fa-cloud-upload" aria-hidden="true"></i> 附件管理</a>
+            <a th:href="@{/manager/attach/list}" class="item"><i class="fa fa-cloud-upload" aria-hidden="true"></i> 附件管理</a>
         </li>
         <li th:classappend="${#strings.equals(managerPage, 'label')} ? 'active'">
-            <a th:href="@{/manager/label}" class="item"><i class="fa fa-bookmark" aria-hidden="true"></i> 标签管理</a>
-        </li>
-        <li th:classappend="${#strings.equals(managerPage, 'comments')} ? 'active'">
-            <a th:href="@{/manager/comments}" class="item"><i class="fa fa-comments-o" aria-hidden="true"></i> 评论管理</a>
+            <a th:href="@{/manager/label/list}" class="item"><i class="fa fa-bookmark" aria-hidden="true"></i> 标签管理</a>
         </li>
     </ul>
 </div>
