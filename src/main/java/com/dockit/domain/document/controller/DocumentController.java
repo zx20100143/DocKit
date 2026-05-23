@@ -28,6 +28,7 @@ import org.springframework.web.multipart.MultipartFile;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.dockit.config.DocKitProperties;
+import jakarta.servlet.http.HttpServletRequest;
 import java.io.File;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -54,8 +55,8 @@ public class DocumentController {
     @GetMapping("/books/{identify}")
     public String bookIndex(@PathVariable String identify,
                             @AuthenticationPrincipal DocKitUserDetails userDetails,
-                            Model model) {
-        return loadBookPage(identify, null, userDetails, model);
+                            Model model, HttpServletRequest request) {
+        return loadBookPage(identify, null, userDetails, model, request);
     }
 
     /** GET /books/{identify}/{docIdentify} - 查看文档 */
@@ -64,7 +65,8 @@ public class DocumentController {
                           @PathVariable String docIdentify,
                           @RequestParam(required = false) String format,
                           @AuthenticationPrincipal DocKitUserDetails userDetails,
-                          Model model, jakarta.servlet.http.HttpServletResponse response) throws Exception {
+                          Model model, HttpServletRequest request,
+                          jakarta.servlet.http.HttpServletResponse response) throws Exception {
         if ("json".equals(format)) {
             Book book = bookService.getByIdentify(identify);
             Long memberId = userDetails != null ? userDetails.getMember().getId() : null;
@@ -104,7 +106,7 @@ public class DocumentController {
             response.getWriter().write("{\"errcode\":0,\"data\":{\"body\":" + escapeJson(body) + ",\"docName\":" + escapeJson(docName) + ",\"doc_title\":" + escapeJson(docName) + ",\"view_count\":" + viewCount + ",\"doc_id\":" + docId2 + ",\"book_id\":" + bookId2 + ",\"comment_status\":" + escapeJson(commentStatus) + "}}");
             return null;
         }
-        return loadBookPage(identify, docIdentify, userDetails, model);
+        return loadBookPage(identify, docIdentify, userDetails, model, request);
     }
 
     private String getPrevNextName(List<DocumentTreeVO> flat, String identify) {
@@ -119,14 +121,28 @@ public class DocumentController {
     }
 
     private String loadBookPage(String identify, String docIdentify,
-                                DocKitUserDetails userDetails, Model model) {
+                                DocKitUserDetails userDetails, Model model,
+                                HttpServletRequest request) {
         Book book = bookService.getByIdentify(identify);
         Long memberId = userDetails != null ? userDetails.getMember().getId() : null;
         Integer role = memberId != null ? bookService.getMemberRole(memberId, identify) : null;
 
-        // 私密知识库需验证权限：已登录无权 → 403，未登录 → 登录页
+        // 私密知识库需验证权限
         if (book.getPrivatelyOwned() == 1 && role == null) {
-            return userDetails == null ? "redirect:/login" : "redirect:/error/403";
+            // 检查书籍访问密码
+            if (book.getBookPassword() != null && !book.getBookPassword().isEmpty()) {
+                String sessionPwd = (String) request.getSession().getAttribute("book_pwd_" + identify);
+                if (book.getBookPassword().equals(sessionPwd)) {
+                    // session 中有正确密码，允许访问
+                } else {
+                    // 需要输入密码
+                    model.addAttribute("identify", identify);
+                    return "document/password";
+                }
+            } else {
+                // 无密码，需登录或报403
+                return userDetails == null ? "redirect:/login" : "redirect:/error/403";
+            }
         }
 
         List<DocumentTreeVO> tree = documentService.getDocumentTree(book.getId());
@@ -173,6 +189,26 @@ public class DocumentController {
         model.addAttribute("canEdit", role != null && role <= 2);
         model.addAttribute("commentStatus", book.getCommentStatus() != null ? book.getCommentStatus() : "closed");
         return "document/index";
+    }
+
+    /** POST /books/{identify}/check-password - 验证书籍访问密码（对应 Go CheckPassword） */
+    @PostMapping("/books/{identify}/check-password")
+    @ResponseBody
+    public R<?> checkPassword(@PathVariable String identify,
+                              @RequestParam String bPassword,
+                              HttpServletRequest request) {
+        Book book = bookService.getByIdentify(identify);
+        if (book == null) {
+            return R.fail("书籍不存在");
+        }
+        if (book.getBookPassword() == null || book.getBookPassword().isEmpty()) {
+            return R.ok();
+        }
+        if (book.getBookPassword().equals(bPassword)) {
+            request.getSession().setAttribute("book_pwd_" + identify, bPassword);
+            return R.ok();
+        }
+        return R.fail("访问密码错误");
     }
 
     private String buildWikiBottom(Document doc) {
