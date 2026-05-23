@@ -27,7 +27,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
 
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public Comment addComment(Long memberId, Long bookId, Long docId, String content, Long replyId) {
+    public Comment addComment(Long memberId, Long bookId, Long docId, String content, Long replyId, String authorName) {
         int floor = (int) this.count(new LambdaQueryWrapper<Comment>()
                 .eq(Comment::getDocumentId, docId)) + 1;
         Comment c = new Comment();
@@ -39,6 +39,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
         c.setFloor(floor);
         c.setAgreeCount(0);
         c.setAgainstCount(0);
+        c.setAuthor(authorName);
         this.save(c);
         return c;
     }

@@ -2,13 +2,14 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8"/><meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-    <title th:text="${doc != null ? doc.docName + ' - ' + book.bookName : book.bookName}">文档</title>
+    <title th:text="${doc != null ? doc.docName + ' - Powered by DocKit' : book.bookName + ' - Powered by DocKit'}">文档</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/jstree/3.3.4/themes/default/style.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/nprogress/nprogress.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/kancloud.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
+    <link rel="stylesheet" th:href="@{/static/css/jstree.css}"/>
     <link rel="stylesheet" th:href="@{/static/katex/katex.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/prismjs/prismjs.css}"/>
     <link rel="stylesheet" th:href="@{/static/editor.md/css/editormd.preview.css}"/>
@@ -20,6 +21,10 @@
         }
         @media screen and (min-width: 840px) {
             .btn-mobile { display: none; }
+        }
+        /* 知识库阅读页 header 是 static 定位，不需要 main.css 的 53px margin-top */
+        .manual-body {
+            margin-top: 0 !important;
         }
     </style>
 </head>
@@ -41,7 +46,7 @@
                     <a th:href="@{/books/{id}/edit(id=${book.identify})}" class="btn btn-danger"><i class="fa fa-edit" aria-hidden="true"></i> 编辑</a>
                     <th:block th:if="${role != null and role <= 1}">
                     <a th:href="@{/books/{id}/member/list(id=${book.identify})}" class="btn btn-success"><i class="fa fa-user" aria-hidden="true"></i> 成员</a>
-                    <a th:href="@{/books/{id}/dashboard(id=${book.identify})}" class="btn btn-primary"><i class="fa fa-gear" aria-hidden="true"></i> 设置</a>
+                    <a th:href="@{/books/{id}/setting(id=${book.identify})}" class="btn btn-primary"><i class="fa fa-gear" aria-hidden="true"></i> 设置</a>
                     </th:block>
                 </div>
                 </th:block>
@@ -50,16 +55,7 @@
                         <i class="fa fa-share-square" aria-hidden="true"></i> 分享
                     </button>
                 </div>
-                <div class="dropdown pull-right" style="margin-right: 10px;" th:if="${book.isDownload == 0}">
-                    <button type="button" class="btn btn-primary" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
-                        <i class="fa fa-cloud-download" aria-hidden="true"></i> 下载 <span class="caret"></span>
-                    </button>
-                    <ul class="dropdown-menu" role="menu" style="margin-top:-5px">
-                        <li><a th:href="@{/books/{id}/export(id=${book.identify},output='pdf')}" target="_blank">PDF</a></li>
-                        <li><a th:href="@{/books/{id}/export(id=${book.identify},output='epub')}" target="_blank">EPUB</a></li>
-                        <li><a th:href="@{/books/{id}/export(id=${book.identify},output='docx')}" target="_blank">Word</a></li>
-                    </ul>
-                </div>
+
             </div>
         </div>
     </header>
@@ -74,8 +70,8 @@
                         <i class="fa fa-search"></i><b class="text">搜索</b>
                     </span>
                     <span id="handlerMenuShow" style="float:right;display:inline-block;padding:5px;cursor:pointer;">
-                        <i class="fa fa-angle-left" style="font-size:20px;padding-right:5px;"></i>
-                        <span class="pull-right" style="padding-top:4px;">展开</span>
+                        <i class="fa fa-angle-down" style="font-size:20px;padding-right:5px;"></i>
+                        <span class="pull-right" style="padding-top:4px;">收起</span>
                     </span>
                 </div>
                 <div class="tab-util">
@@ -121,6 +117,7 @@
             </div>
         </div>
         <div class="manual-splitter" id="splitter"></div>
+        <div class="manual-mask"></div>
         <div class="manual-right" id="manualRight">
             <div class="manual-article">
                 <div class="article-head" th:if="${doc != null}">
@@ -139,6 +136,23 @@
                          th:if="${doc != null}" th:utext="${content}"></div>
                     <div th:if="${doc == null}" class="text-center" style="padding:100px 0">
                         <p style="font-size:16px;color:#999">请从左侧选择文档查看</p>
+                    </div>
+                </div>
+                <!-- 评论区 -->
+                <div id="articleComment" class="m-comment" th:if="${doc != null}" style="width:100%;padding:0 60px 20px 60px;">
+                    <div class="comment-list" id="commentList"></div>
+                    <ul id="commentPage"></ul>
+                    <div class="comment-post" th:if="${commentStatus == 'open'}">
+                        <form class="form" id="commentForm">
+                            <label class="enter w-textarea textarea-full">
+                                <textarea class="textarea-input form-control" name="content" id="commentContent" placeholder="文明上网，理性发言" style="height:72px;"></textarea>
+                                <input type="hidden" name="doc_id" id="doc_id" th:value="${doc.id}"/>
+                                <input type="hidden" name="book_id" id="book_id" th:value="${book.bookId}"/>
+                            </label>
+                            <div class="pull-right">
+                                <button class="btn btn-success btn-sm" type="submit" id="btnSubmitComment">提交评论</button>
+                            </div>
+                        </form>
                     </div>
                 </div>
             </div>
@@ -173,16 +187,38 @@
         treeUrl: '/books/' + [[${book.identify}]] + '/tree',
         readUrl: '/books/' + [[${book.identify}]] + '/',
         currentDocIdentify: [[${doc != null ? doc.identify : ''}]],
-        bookName: [[${book.bookName}]]
+        bookName: [[${book.bookName}]],
+        commentStatus: [[${commentStatus}]],
+        currentDocId: [[${doc != null ? doc.id : 0}]],
+        currentBookId: [[${book.bookId}]]
     };
     // 分享链接
     $('#shareProject').on('show.bs.modal', function(){
         $('#shareUrl').val(location.origin + '/books/' + defined.bookIdentify);
     });
-    // 侧边栏展开/收起
-    $('#handlerMenuShow, #slidebar').on('click', function(){
-        var left = document.getElementById('manualLeft');
-        $(left).toggleClass('hidden-left');
+    // 侧边栏展开/收起（小屏移动端）
+    $('#slidebar').on('click', function(){
+        $('.m-manual').addClass('manual-mobile-show-left');
+    });
+    // 目录树展开/收起按钮
+    window.menuControl = true; // true=展开状态
+    $('#handlerMenuShow').on('click', function(){
+        if(window.menuControl){
+            $(this).find('span').text('展开');
+            $(this).find('i').attr('class', 'fa fa-angle-left');
+            window.menuControl = false;
+            $('#catalogTree').jstree('close_all');
+        } else {
+            $(this).find('span').text('收起');
+            $(this).find('i').attr('class', 'fa fa-angle-down');
+            window.menuControl = true;
+            $('#catalogTree').jstree().open_all();
+        }
+        $('.m-manual').removeClass('manual-mobile-show-left');
+    });
+    // 点击遮罩关闭侧边栏
+    $(document).on('click', '.manual-mask', function(){
+        $('.m-manual').removeClass('manual-mobile-show-left');
     });
     // 标签切换
     $('#tabContents').on('click', function(){
@@ -215,14 +251,33 @@
             if(res.errcode === 0){ initTree(res.data); }
         });
         initSplitter();
+        // 初始加载评论
+        if(defined.currentDocId) loadComments(defined.currentDocId, 1);
+        // 提交评论
+        $('#commentForm').on('submit', function(e){
+            e.preventDefault();
+            var content = $.trim($('#commentContent').val());
+            if(!content){ layer.msg('请输入评论内容'); return; }
+            var docId = $('#doc_id').val();
+            var bookId = $('#book_id').val();
+            $.post('/comment/add', {docId: docId, bookId: bookId, content: content}, function(res){
+                if(res.status === 1){
+                    $('#commentContent').val('');
+                    loadComments(docId, 1);
+                } else {
+                    layer.msg(res.message || '提交失败');
+                }
+            });
+        });
     });
     function initTree(data){
         var treeData = buildTreeData(data);
         $('#catalogTree').jstree({
-            core: {data: treeData, themes:{dots:true, icons:true}},
+            core: {data: treeData, themes:{dots:true, icons:false}},
             plugins: ['wholerow']
         });
         $('#catalogTree').on('select_node.jstree', function(e, d){
+            $('.m-manual').removeClass('manual-mobile-show-left');
             var identify = d.node.a_attr['data-identify'];
             if(identify) loadDocument(identify);
         });
@@ -232,14 +287,18 @@
             }, 300);
         }
     }
-    function buildTreeData(nodes){
+    function buildTreeData(nodes, depth){
+        depth = depth || 0;
         var result = [];
         for(var i=0;i<nodes.length;i++){
             var n = nodes[i];
             var item = {id: n.identify, text: n.docName, a_attr:{'data-identify': n.identify}};
             if(n.children && n.children.length > 0){
-                item.children = buildTreeData(n.children);
-                item.state = {opened: true};
+                item.children = buildTreeData(n.children, depth + 1);
+                // 只展开第一级节点，与 Go 版 foldSetting=first 对齐
+                if(depth === 0){
+                    item.state = {opened: true};
+                }
             }
             result.push(item);
         }
@@ -253,12 +312,34 @@
                 var d = res.data;
                 $('#articleBody').html(d.body || d.content || '');
                 $('#article-title').text(d.docName || d.doc_title || '');
-                document.title = (d.docName || d.doc_title) + ' - ' + defined.bookName;
+                document.title = (d.docName || d.doc_title) + ' - Powered by DocKit';
                 if(d.view_count !== undefined) $('#view_count').text('阅读次数：' + d.view_count);
                 window.history.pushState(null, null, defined.readUrl + identify);
                 if(window.Prism) Prism.highlightAll();
+                // 更新评论区
+                if(d.doc_id) {
+                    $('#doc_id').val(d.doc_id);
+                    $('#book_id').val(d.book_id || defined.currentBookId);
+                    defined.currentDocId = d.doc_id;
+                    // 根据新文档的评论状态显示/隐藏提交表单
+                    if(d.comment_status === 'open') { $('.comment-post').show(); } else { $('.comment-post').hide(); }
+                    loadComments(d.doc_id, 1);
+                }
             }
         }).fail(function(){ NProgress.done(); });
+    }
+    function loadComments(docId, page){
+        if(!docId) return;
+        $.getJSON('/comment/list?docId=' + docId + '&page=' + page, function(res){
+            var list = $('#commentList'); list.empty();
+            if(res.status === 1 && res.data && res.data.records && res.data.records.length > 0){
+                $.each(res.data.records, function(i, c){
+                    list.append('<div class="comment-item" style="border-bottom:1px solid #eee;padding:10px 0;"><strong>' + (c.author || '匿名') + '</strong>：' + $('<div/>').text(c.content).html() + '</div>');
+                });
+            } else {
+                list.html('<p style="color:#999;padding:10px 0">暂无评论</p>');
+            }
+        });
     }
     function initSplitter(){
         var splitter = document.getElementById('splitter');

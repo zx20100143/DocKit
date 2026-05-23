@@ -10,6 +10,7 @@ import com.dockit.domain.document.entity.Document;
 import com.dockit.domain.document.entity.DocumentHistory;
 import com.dockit.domain.document.service.DocumentService;
 import com.dockit.domain.document.vo.DocumentTreeVO;
+import com.dockit.domain.member.service.MemberService;
 import com.dockit.infra.storage.FileStorageService;
 import com.dockit.security.DocKitUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -43,6 +44,7 @@ public class DocumentController {
 
     private final BookService bookService;
     private final DocumentService documentService;
+    private final MemberService memberService;
     private final FileStorageService fileStorageService;
     private final ObjectMapper objectMapper;
     private final AttachmentService attachmentService;
@@ -91,11 +93,15 @@ public class DocumentController {
             String body = doc != null ? (doc.getRelease() != null ? doc.getRelease() : (doc.getContent() != null ? doc.getContent() : "")) : "";
             String prevLink2 = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + getPrevNextName(flat, prevPath) + "</a>";
             String nextLink2 = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + getPrevNextName(flat, nextPath) + "</a>";
-            body += "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>";
+            String wikiBottom2 = doc != null ? buildWikiBottom(doc) : "";
+            body = wikiBottom2 + "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>" + body;
             String docName = doc != null ? doc.getDocName() : "";
             int viewCount = doc != null && doc.getViewCount() != null ? doc.getViewCount() : 0;
+            long docId2 = doc != null && doc.getId() != null ? doc.getId() : 0;
+            long bookId2 = book.getId() != null ? book.getId() : 0;
+            String commentStatus = book.getCommentStatus() != null ? book.getCommentStatus() : "closed";
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"errcode\":0,\"data\":{\"body\":" + escapeJson(body) + ",\"docName\":" + escapeJson(docName) + ",\"doc_title\":" + escapeJson(docName) + ",\"view_count\":" + viewCount + "}}");
+            response.getWriter().write("{\"errcode\":0,\"data\":{\"body\":" + escapeJson(body) + ",\"docName\":" + escapeJson(docName) + ",\"doc_title\":" + escapeJson(docName) + ",\"view_count\":" + viewCount + ",\"doc_id\":" + docId2 + ",\"book_id\":" + bookId2 + ",\"comment_status\":" + escapeJson(commentStatus) + "}}");
             return null;
         }
         return loadBookPage(identify, docIdentify, userDetails, model);
@@ -155,7 +161,8 @@ public class DocumentController {
         if (rawContent != null) {
             String prevLink = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + prevName + "</a>";
             String nextLink = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + nextName + "</a>";
-            fullContent = rawContent + "<div class='wiki-bottom-left'>上一篇：" + prevLink + "<br/>下一篇：" + nextLink + "<br/></div>";
+            String wikiBottom = buildWikiBottom(doc);
+            fullContent = wikiBottom + "<div class='wiki-bottom-left'>上一篇：" + prevLink + "<br/>下一篇：" + nextLink + "<br/></div>" + rawContent;
         }
 
         model.addAttribute("book", book);
@@ -164,7 +171,21 @@ public class DocumentController {
         model.addAttribute("content", fullContent);
         model.addAttribute("role", role);
         model.addAttribute("canEdit", role != null && role <= 2);
+        model.addAttribute("commentStatus", book.getCommentStatus() != null ? book.getCommentStatus() : "closed");
         return "document/index";
+    }
+
+    private String buildWikiBottom(Document doc) {
+        if (doc == null) return "";
+        String authorName = "";
+        if (doc.getMemberId() != null && doc.getMemberId() > 0) {
+            var member = memberService.getById(doc.getMemberId());
+            if (member != null) authorName = member.getAccount() != null ? member.getAccount() : "";
+        }
+        String createTime = doc.getCreateTime() != null ? doc.getCreateTime().toString().replace('T', ' ').substring(0, 16) : "";
+        String modifyTime = doc.getModifyTime() != null ? doc.getModifyTime().toString().replace('T', ' ').substring(0, 16) : "";
+        return "<div class='whole-article-wrap'><div class='wiki-bottom'>作者：" + authorName
+                + " &nbsp;创建时间：" + createTime + "<br> &nbsp;更新时间：" + modifyTime + "<br></div></div>";
     }
 
     private void flattenTree(List<DocumentTreeVO> nodes, List<DocumentTreeVO> flat) {

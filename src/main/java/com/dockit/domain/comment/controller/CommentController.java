@@ -41,7 +41,8 @@ public class CommentController {
                           @RequestParam String content,
                           @RequestParam(required = false) Long replyId) {
         if (userDetails == null) return R.fail("请先登录");
-        return R.ok(commentService.addComment(userDetails.getMember().getId(), bookId, docId, content, replyId));
+        String authorName = userDetails.getMember().getAccount() != null ? userDetails.getMember().getAccount() : "";
+        return R.ok(commentService.addComment(userDetails.getMember().getId(), bookId, docId, content, replyId, authorName));
     }
 
     @PostMapping("/delete")
