@@ -59,6 +59,7 @@ public class SecurityConfig {
             "/books/*/book_delete",
             "/books/*/cover",
             "/books/*/privately_owned",
+            "/book",
             "/book/mine",
             "/book/create",
             "/book/copy",

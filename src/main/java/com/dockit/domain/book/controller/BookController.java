@@ -52,6 +52,12 @@ public class BookController {
         return "book/list";
     }
 
+    /** GET /book - 兼容 Go 版路径，重定向到 /book/mine */
+    @GetMapping("/book")
+    public String bookRedirect() {
+        return "redirect:/book/mine";
+    }
+
     /** GET /book/mine - 我的知识库 */
     @GetMapping("/book/mine")
     public String mine(@AuthenticationPrincipal DocKitUserDetails userDetails,
