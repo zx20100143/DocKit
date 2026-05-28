@@ -174,6 +174,8 @@
         </div>
     </div>
 </div>
+<meta name="_csrf" th:content="${_csrf.token}"/>
+<meta name="_csrf_header" th:content="${_csrf.headerName}"/>
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 <script th:src="@{/static/jstree/3.3.4/jstree.min.js}"></script>
@@ -196,9 +198,20 @@
     $('#shareProject').on('show.bs.modal', function(){
         $('#shareUrl').val(location.origin + '/books/' + defined.bookIdentify);
     });
+    // CSRF token 设置
+    var csrf = $("meta[name='_csrf']").attr("content");
+    var csrfHeader = $("meta[name='_csrf_header']").attr("content") || 'X-XSRF-TOKEN';
+    $.ajaxSetup({ headers: { [csrfHeader]: csrf } });
     // 侧边栏展开/收起（小屏移动端）
     $('#slidebar').on('click', function(){
         $('.m-manual').addClass('manual-mobile-show-left');
+    });
+    // 左侧导航全屏收起/展开按钮
+    $('.manual-fullscreen-switch .close').on('click', function(){
+        $('.m-manual').addClass('manual-fullscreen-active');
+    });
+    $('.manual-fullscreen-switch .open').on('click', function(){
+        $('.m-manual').removeClass('manual-fullscreen-active');
     });
     // 目录树展开/收起按钮
     window.menuControl = true; // true=展开状态
