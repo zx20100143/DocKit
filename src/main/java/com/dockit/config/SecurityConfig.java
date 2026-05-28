@@ -20,6 +20,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.SavedRequest;
 import org.springframework.security.web.util.matcher.AntPathRequestMatcher;
 
 import java.io.IOException;
@@ -85,13 +87,20 @@ public class SecurityConfig {
                         String xReq = request.getHeader("X-Requested-With");
                         boolean isAjax = (accept != null && accept.contains("application/json"))
                                 || "XMLHttpRequest".equals(xReq);
+                        // 读取 Spring Security 在 session 中保存的原始请求 URL
+                        HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
+                        SavedRequest savedRequest = requestCache.getRequest(request, response);
+                        String savedUrl = savedRequest != null ? savedRequest.getRedirectUrl() : null;
                         if (isAjax) {
-                            String url = request.getParameter("url");
-                            writeJson(response, HttpServletResponse.SC_OK,
-                                    R.ok(url != null && !url.isEmpty() ? url : "/"), objectMapper);
+                            String urlParam = request.getParameter("url");
+                            String redirectUrl = urlParam != null && !urlParam.isEmpty() ? urlParam
+                                    : savedUrl != null ? savedUrl : "/";
+                            writeJson(response, HttpServletResponse.SC_OK, R.ok(redirectUrl), objectMapper);
                         } else {
-                            String url = request.getParameter("url");
-                            response.sendRedirect(url != null && !url.isEmpty() ? url : "/");
+                            String urlParam = request.getParameter("url");
+                            String redirectUrl = urlParam != null && !urlParam.isEmpty() ? urlParam
+                                    : savedUrl != null ? savedUrl : "/";
+                            response.sendRedirect(redirectUrl);
                         }
                     })
                     .failureHandler((request, response, exception) -> {
