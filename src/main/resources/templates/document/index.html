@@ -182,6 +182,7 @@
 <script th:src="@{/static/nprogress/nprogress.js}"></script>
 <script th:src="@{/static/layer/layer.js}"></script>
 <script th:src="@{/static/katex/katex.min.js}"></script>
+<script th:src="@{/static/katex/contrib/auto-render.min.js}"></script>
 <script th:src="@{/static/prismjs/prismjs.js}"></script>
 <script th:inline="javascript">
     var defined = {
@@ -264,6 +265,14 @@
             if(res.errcode === 0){ initTree(res.data); }
         });
         initSplitter();
+        // 初始渲染数学公式（服务端渲染的内容）
+        if(window.renderMathInElement) renderMathInElement(document.getElementById('articleBody'), {
+            delimiters: [
+                {left: '$$', right: '$$', display: true},
+                {left: '$', right: '$', display: false}
+            ],
+            throwOnError: false
+        });
         // 初始加载评论
         if(defined.currentDocId) loadComments(defined.currentDocId, 1);
         // 提交评论
@@ -327,6 +336,13 @@
                 if(d.view_count !== undefined) $('#view_count').text('阅读次数：' + d.view_count);
                 window.history.pushState(null, null, defined.readUrl + identify);
                 if(window.Prism) Prism.highlightAll();
+                if(window.renderMathInElement) renderMathInElement(document.getElementById('articleBody'), {
+                    delimiters: [
+                        {left: '$$', right: '$$', display: true},
+                        {left: '$', right: '$', display: false}
+                    ],
+                    throwOnError: false
+                });
                 // 更新评论区
                 if(d.doc_id) {
                     $('#doc_id').val(d.doc_id);
