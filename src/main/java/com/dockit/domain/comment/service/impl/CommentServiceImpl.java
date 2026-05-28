@@ -40,6 +40,7 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
         c.setAgreeCount(0);
         c.setAgainstCount(0);
         c.setAuthor(authorName);
+        c.setCommentDate(java.time.LocalDateTime.now());
         this.save(c);
         return c;
     }
