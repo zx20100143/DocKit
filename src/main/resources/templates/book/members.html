@@ -149,13 +149,15 @@
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 <script th:src="@{/static/layer/layer.js}"></script>
 <script th:inline="javascript">
-    var csrf = $("meta[name='_csrf']").attr("content");
+    var csrf = (document.cookie.split(';').find(function(c){return c.trim().startsWith('XSRF-TOKEN=');})||'=').split('=').slice(1).join('=');
+    csrf = decodeURIComponent(csrf);
+    $.ajaxSetup({ headers: { 'X-XSRF-TOKEN': csrf } });
     var identify = [[${book.identify}]];
 
     $("#btnAddMember").click(function(){
         var account = $("#memberAccount").val(), role = $("#memberRole").val();
         if (!account) { layer.msg('请输入账号', {icon:2}); return; }
-        $.post("/books/" + identify + "/member/add", {memberName: account, roleId: role, _csrf: csrf}, function(r){
+        $.post("/books/" + identify + "/member/add", {memberName: account, roleId: role}, function(r){
             if (r.errcode === 0) { layer.msg('添加成功', {icon:1}); location.reload(); }
             else layer.msg(r.message || '添加失败', {icon:2});
         });
@@ -164,7 +166,7 @@
     $(document).on("click", ".btn-remove", function(){
         var memberId = $(this).data('id');
         if (!confirm('确认移除该成员？')) return;
-        $.post("/books/" + identify + "/member/remove", {memberId: memberId, _csrf: csrf}, function(r){
+        $.post("/books/" + identify + "/member/remove", {memberId: memberId}, function(r){
             if (r.errcode === 0) location.reload();
             else layer.msg(r.message || '移除失败', {icon:2});
         });
@@ -172,7 +174,7 @@
 
     $(document).on("click", ".change-role", function(){
         var memberId = $(this).data('id'), role = $(this).data('role');
-        $.post("/books/" + identify + "/member/change_role", {memberId: memberId, roleId: role, _csrf: csrf}, function(r){
+        $.post("/books/" + identify + "/member/change_role", {memberId: memberId, roleId: role}, function(r){
             if (r.errcode === 0) { layer.msg('已更新', {icon:1}); location.reload(); }
             else layer.msg(r.message || '更新失败', {icon:2});
         });

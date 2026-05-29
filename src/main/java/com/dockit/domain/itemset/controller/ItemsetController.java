@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * 项目空间控制�?- 对应 Go ItemsetsController
+ * 项目空间控制�?- 对应 Go ItemsetsController
  */
 @Controller
 @RequiredArgsConstructor
@@ -57,7 +57,7 @@ public class ItemsetController {
         return "items/list";
     }
 
-    /** POST /items/create - 创建项目空间（AJAX�?*/
+    /** POST /items/create - 创建项目空间（AJAX�?*/
     @PostMapping("/items/create")
     @ResponseBody
     public R<Itemset> create(@RequestParam String itemName,
@@ -69,7 +69,7 @@ public class ItemsetController {
         return R.ok(item);
     }
 
-    /** POST /items/{id}/edit - 修改项目空间（AJAX�?*/
+    /** POST /items/{id}/edit - 修改项目空间（AJAX�?*/
     @PostMapping("/items/{id}/edit")
     @ResponseBody
     public R<Void> edit(@PathVariable Long id,
@@ -82,7 +82,7 @@ public class ItemsetController {
         return R.ok();
     }
 
-    /** POST /items/{id}/delete - 删除项目空间（AJAX�?*/
+    /** POST /items/{id}/delete - 删除项目空间（AJAX�?*/
     @PostMapping("/items/{id}/delete")
     @ResponseBody
     public R<Void> delete(@PathVariable Long id,

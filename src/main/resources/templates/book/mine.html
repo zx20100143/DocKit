@@ -7,6 +7,7 @@
     <title>我的项目 - Powered by DocKit</title>
     <link rel="stylesheet" th:href="@{/static/bootstrap/css/bootstrap.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/font-awesome/css/font-awesome.min.css}"/>
+    <link rel="stylesheet" th:href="@{/static/select2/4.0.5/css/select2.min.css}"/>
     <link rel="stylesheet" th:href="@{/static/css/main.css}"/>
 </head>
 <body>
@@ -229,6 +230,8 @@
 </div>
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/select2.full.min.js}"></script>
+<script th:src="@{/static/select2/4.0.5/js/i18n/zh-CN.js}"></script>
 <script>
     var csrf = $("meta[name='_csrf']").attr("content");
     var csrfHeader = $("meta[name='_csrf_header']").attr("content") || 'X-XSRF-TOKEN';

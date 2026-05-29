@@ -29,6 +29,11 @@ public class BookMemberController {
     private final BookService bookService;
     private final MemberService memberService;
 
+    @GetMapping({"", "/"})
+    public String redirectToList(@PathVariable String identify) {
+        return "redirect:/books/" + identify + "/member/list";
+    }
+
     @GetMapping("/list")
     public String memberList(@PathVariable String identify,
                              @AuthenticationPrincipal DocKitUserDetails userDetails,

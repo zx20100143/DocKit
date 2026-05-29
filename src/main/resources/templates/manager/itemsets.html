@@ -104,7 +104,9 @@
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 <script th:src="@{/static/layer/layer.js}"></script>
 <script>
-var csrf = $("meta[name='_csrf']").attr("content");
+var csrf = (document.cookie.split(';').find(function(c){return c.trim().startsWith('XSRF-TOKEN=');})||'=').split('=').slice(1).join('=');
+csrf = decodeURIComponent(csrf);
+$.ajaxSetup({ headers: { 'X-XSRF-TOKEN': csrf } });
 $('.btn-edit-item').click(function(){
     var id=$(this).data('id'), name=$(this).data('name'), key=$(this).data('key'), desc=$(this).data('desc');
     $('#editItemId').val(id);
@@ -128,10 +130,10 @@ $('#btnSaveItemset').click(function(){
         var key = $('#itemKey').val().trim();
         if(!key) { layer.msg('请输入空间标识', {icon:2}); return; }
         url = '/manager/itemsets/create';
-        data = {itemName: name, itemKey: key, description: $('#itemDesc').val(), _csrf: csrf};
+        data = {itemName: name, itemKey: key, description: $('#itemDesc').val()};
     } else {
         url = '/manager/itemsets/' + id + '/edit';
-        data = {itemName: name, description: $('#itemDesc').val(), _csrf: csrf};
+        data = {itemName: name, description: $('#itemDesc').val()};
     }
     $.post(url, data, function(r){
         if(r.errcode === 0) { location.reload(); } else { layer.msg(r.message||'操作失败', {icon:2}); }
@@ -140,7 +142,7 @@ $('#btnSaveItemset').click(function(){
 $('.btn-delete-item').click(function(){
     var id = $(this).data('id');
     if(!confirm('确认删除该项目空间？')) return;
-    $.post('/manager/itemsets/' + id + '/delete', {_csrf: csrf}, function(r){
+    $.post('/manager/itemsets/' + id + '/delete', {}, function(r){
         if(r.errcode === 0) { location.reload(); } else { layer.msg(r.message||'删除失败', {icon:2}); }
     });
 });

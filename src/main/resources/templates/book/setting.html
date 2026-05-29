@@ -289,7 +289,9 @@
 <script th:src="@{/static/js/main.js}"></script>
 <script th:src="@{/static/layer/layer.js}"></script>
 <script th:inline="javascript">
-    var csrf = $("meta[name='_csrf']").attr("content");
+    var csrf = (document.cookie.split(';').find(function(c){return c.trim().startsWith('XSRF-TOKEN=');})||'=').split('=').slice(1).join('=');
+    csrf = decodeURIComponent(csrf);
+    $.ajaxSetup({ headers: { 'X-XSRF-TOKEN': csrf } });
     var identify = [[${book.identify}]];
     // 填充完整URL
     document.getElementById('bookIdentifyUrl').value = window.location.origin + '/books/' + identify;
@@ -327,7 +329,6 @@
     // 保存设置
     $("#bookEditForm").ajaxForm({
         beforeSubmit: function() { $("#btnSaveBookInfo").button("loading"); },
-        data: { _csrf: csrf },
         success: function(res) {
             if (res.errcode === 0) {
                 showSuccess("保存成功", "#form-error-message");
@@ -345,7 +346,6 @@
     // 切换公私有
     $("#changePrivatelyOwnedForm").ajaxForm({
         beforeSubmit: function() { $("#btnChangePrivatelyOwned").button("loading"); },
-        data: { _csrf: csrf },
         success: function(res) {
             if (res.errcode === 0) {
                 window.location.reload();
@@ -362,7 +362,7 @@
 
     // 删除项目
     $("#btnConfirmDelete").on("click", function() {
-        $.post("/books/" + identify + "/book_delete", { _csrf: csrf }, function(r) {
+        $.post("/books/" + identify + "/book_delete", {}, function(r) {
             if (r.errcode === 0) {
                 window.location.href = "/book/mine";
             } else {
@@ -374,7 +374,6 @@
     // 转让项目
     $("#transferBookForm").ajaxForm({
         beforeSubmit: function() { $("#btnTransferBook").button("loading"); },
-        data: { _csrf: csrf },
         success: function(res) {
             if (res.errcode === 0) {
                 window.location.href = "/book/mine";
@@ -404,7 +403,6 @@
         if (!file) { showError("请选择图片", "#cover-error-message"); return; }
         var formData = new FormData();
         formData.append("cover", file);
-        formData.append("_csrf", csrf);
         $.ajax({
             url: "/books/" + identify + "/cover",
             type: "POST",

@@ -72,11 +72,13 @@
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 <script>
-var csrf = $("meta[name='_csrf']").attr("content");
+var csrf = (document.cookie.split(';').find(function(c){return c.trim().startsWith('XSRF-TOKEN=');})||'=').split('=').slice(1).join('=');
+csrf = decodeURIComponent(csrf);
+$.ajaxSetup({ headers: { 'X-XSRF-TOKEN': csrf } });
 $("#attachList").on("click", "button[data-method='delete']", function() {
     var id = $(this).data("id");
     if (!confirm("确认删除该附件？")) return;
-    $.post("/manager/attach/delete", {attachId: id, _csrf: csrf}, function(r) {
+    $.post("/manager/attach/delete", {attachId: id}, function(r) {
         if (r.errcode === 0) location.reload(); else alert(r.message || "删除失败");
     });
 });

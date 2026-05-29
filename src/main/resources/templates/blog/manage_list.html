@@ -106,7 +106,9 @@
 <script th:src="@{/static/jquery/1.12.4/jquery.min.js}"></script>
 <script th:src="@{/static/bootstrap/js/bootstrap.min.js}"></script>
 <script>
-var csrf = $("meta[name='_csrf']").attr("content");
+var csrf = (document.cookie.split(';').find(function(c){return c.trim().startsWith('XSRF-TOKEN=');})||'=').split('=').slice(1).join('=');
+csrf = decodeURIComponent(csrf);
+$.ajaxSetup({ headers: { 'X-XSRF-TOKEN': csrf } });
 var deleteBlogId = null;
 $(document).on("click", ".delete-btn", function() {
     deleteBlogId = $(this).data("id");
@@ -116,7 +118,7 @@ $("#btnConfirmDelete").on("click", function() {
     if (!deleteBlogId) return;
     var btn = $(this);
     btn.prop("disabled", true).text("处理中...");
-    $.post("/manage/blogs/delete", {blogId: deleteBlogId, _csrf: csrf}, function(res) {
+    $.post("/manage/blogs/delete", {blogId: deleteBlogId}, function(res) {
         if (res.errcode === 0) {
             location.reload();
         } else {
