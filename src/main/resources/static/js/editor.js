@@ -356,9 +356,10 @@ window.documentHistory = function () {
             + '<thead><tr><td>#</td><td>修改时间</td><td>修改人</td><td>操作</td></tr></thead><tbody>';
         for (var i = 0; i < records.length; i++) {
             var r = records[i];
+            var mt = r.modifyTime ? r.modifyTime.replace('T', ' ').replace(/\.\d+$/, '') : '';
             html += '<tr>'
                 + '<td>' + (i + 1) + '</td>'
-                + '<td>' + (r.modifyTime || '') + '</td>'
+                + '<td>' + mt + '</td>'
                 + '<td>' + (r.actionName || '') + '</td>'
                 + '<td><button class="btn btn-xs btn-primary rollback-btn" data-history-id="' + r.historyId + '">回滚</button></td>'
                 + '</tr>';

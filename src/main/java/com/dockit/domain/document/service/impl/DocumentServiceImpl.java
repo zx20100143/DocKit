@@ -17,6 +17,8 @@ import com.dockit.domain.document.mapper.DocumentHistoryMapper;
 import com.dockit.domain.document.mapper.DocumentMapper;
 import com.dockit.domain.document.service.DocumentService;
 import com.dockit.domain.document.vo.DocumentTreeVO;
+import com.dockit.domain.member.entity.Member;
+import com.dockit.domain.member.mapper.MemberMapper;
 import com.dockit.infra.markdown.MarkdownService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +39,7 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
     private final DocumentHistoryMapper historyMapper;
     private final MarkdownService markdownService;
     private final CommentMapper commentMapper;
+    private final MemberMapper memberMapper;
 
     @Override
     @Transactional(rollbackFor = Exception.class)
@@ -83,6 +86,14 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
             h.setOperatorId(memberId);
             h.setVersion(doc.getVersion());
             h.setModifyTime(java.time.LocalDateTime.now());
+            // 设置操作人名称
+            if (memberId != null) {
+                Member operator = memberMapper.selectById(memberId);
+                if (operator != null) {
+                    h.setActionName(operator.getAccount());
+                    h.setAction(operator.getAccount());
+                }
+            }
             historyMapper.insert(h);
         }
 
