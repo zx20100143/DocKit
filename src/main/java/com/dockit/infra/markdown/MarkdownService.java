@@ -1,6 +1,5 @@
 package com.dockit.infra.markdown;
 
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.commonmark.ext.autolink.AutolinkExtension;
 import org.commonmark.ext.gfm.strikethrough.StrikethroughExtension;
@@ -13,6 +12,7 @@ import org.jsoup.Jsoup;
 import org.jsoup.safety.Safelist;
 import org.springframework.stereotype.Service;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -64,7 +64,7 @@ public class MarkdownService {
         org.jsoup.nodes.Document doc = Jsoup.parseBodyFragment(html);
         doc.select("script, iframe, object, embed, form, base").remove();
         doc.select("*").forEach(el -> {
-            List<String> toRemove = new java.util.ArrayList<>();
+            List<String> toRemove = new ArrayList<>();
             el.attributes().forEach(attr -> {
                 String key = attr.getKey().toLowerCase();
                 if (key.startsWith("on") || key.equals("src") && el.tagName().equals("script")) {

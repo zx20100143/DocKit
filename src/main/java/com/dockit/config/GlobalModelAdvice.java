@@ -1,7 +1,6 @@
 package com.dockit.config;
 
 import com.dockit.common.constant.DocKitConst;
-import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.system.service.OptionService;
 import com.dockit.security.DocKitUserDetails;
 import lombok.RequiredArgsConstructor;

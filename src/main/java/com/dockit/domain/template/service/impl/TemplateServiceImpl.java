@@ -39,7 +39,7 @@ public class TemplateServiceImpl extends ServiceImpl<TemplateMapper, MdTemplate>
         MdTemplate tpl = this.getById(id);
         if (tpl == null) throw new BusinessException(ResultCode.NOT_FOUND);
         Long tplMemberId = tpl.getMemberId() == null ? null : tpl.getMemberId().longValue();
-        if (!isAdmin && !tplMemberId.equals(memberId)) {
+        if (!isAdmin && !memberId.equals(tplMemberId)) {
             throw new BusinessException(ResultCode.FORBIDDEN);
         }
         this.removeById(id);

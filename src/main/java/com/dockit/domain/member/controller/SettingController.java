@@ -2,7 +2,6 @@ package com.dockit.domain.member.controller;
 
 import com.dockit.common.exception.BusinessException;
 import com.dockit.common.result.R;
-import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.member.service.MemberService;
 import com.dockit.infra.storage.FileStorageService;
 import com.dockit.security.DocKitUserDetails;

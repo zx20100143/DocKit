@@ -1,9 +1,9 @@
 package com.dockit.domain.book.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.dockit.common.result.R;
 import com.dockit.domain.book.entity.Book;
-import com.dockit.domain.book.entity.BookMember;
 import com.dockit.domain.book.service.BookService;
 import com.dockit.domain.document.entity.Document;
 import com.dockit.domain.document.service.DocumentService;
@@ -21,7 +21,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.util.HashMap;
 import java.util.List;
@@ -111,7 +110,7 @@ public class BookController {
         bookService.enrichBook(book);
         // 实时统计文档数量，避免缓存导致 docCount 为 0
         long realDocCount = documentService.count(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Document>()
+                new LambdaQueryWrapper<Document>()
                         .eq(Document::getBookId, book.getId()));
         book.setDocCount((int) realDocCount);
         model.addAttribute("book", book);

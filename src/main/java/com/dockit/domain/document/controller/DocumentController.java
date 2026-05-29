@@ -33,6 +33,8 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.io.File;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -81,7 +83,7 @@ public class DocumentController {
             Document doc = documentService.findByBookAndIdentify(book.getId(), docIdentify);
             if (doc != null) documentService.incrementViewCount(doc.getId());
             List<DocumentTreeVO> tree = documentService.getDocumentTree(book.getId());
-            List<DocumentTreeVO> flat = new java.util.ArrayList<>();
+            List<DocumentTreeVO> flat = new ArrayList<>();
             flattenTree(tree, flat);
             int idx = doc != null ? findDocIndex(flat, doc.getIdentify()) : -1;
             String prevName = idx > 0 ? flat.get(idx - 1).getDocName() : "";
@@ -93,7 +95,7 @@ public class DocumentController {
             String body = getRawContent(doc);
             String wikiBottom2 = doc != null ? buildWikiBottom(doc) : "";
             body = wikiBottom2 + markdownService.removeUnsafeTags(body) + "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>";
-            Map<String, Object> data = new java.util.LinkedHashMap<>();
+            Map<String, Object> data = new LinkedHashMap<>();
             data.put("body", body);
             data.put("docName", doc != null ? doc.getDocName() : "");
             data.put("doc_title", doc != null ? doc.getDocName() : "");
@@ -101,7 +103,7 @@ public class DocumentController {
             data.put("doc_id", doc != null && doc.getId() != null ? doc.getId() : 0L);
             data.put("book_id", book.getId() != null ? book.getId() : 0L);
             data.put("comment_status", book.getCommentStatus() != null ? book.getCommentStatus() : "closed");
-            Map<String, Object> resp = new java.util.LinkedHashMap<>();
+            Map<String, Object> resp = new LinkedHashMap<>();
             resp.put("errcode", 0);
             resp.put("data", data);
             response.setContentType("application/json;charset=UTF-8");
@@ -160,7 +162,7 @@ public class DocumentController {
             doc = documentService.getById(tree.get(0).getId());
         }
 
-        List<DocumentTreeVO> flat = new java.util.ArrayList<>();
+        List<DocumentTreeVO> flat = new ArrayList<>();
         flattenTree(tree, flat);
         int idx = doc != null ? findDocIndex(flat, doc.getIdentify()) : -1;
         String prevName = idx > 0 ? flat.get(idx - 1).getDocName() : "";
@@ -245,7 +247,7 @@ public class DocumentController {
         List<DocumentTreeVO> tree = documentService.getDocumentTree(book.getId());
         String documentJson = "[]";
         try {
-            List<Map<String, Object>> flatList = new java.util.ArrayList<>();
+            List<Map<String, Object>> flatList = new ArrayList<>();
             flattenForJstree(tree, flatList);
             documentJson = objectMapper.writeValueAsString(flatList);
         } catch (Exception ignored) {}
@@ -260,16 +262,16 @@ public class DocumentController {
     private void flattenForJstree(List<DocumentTreeVO> nodes, List<Map<String, Object>> result) {
         if (nodes == null) return;
         for (DocumentTreeVO node : nodes) {
-            Map<String, Object> item = new java.util.LinkedHashMap<>();
+            Map<String, Object> item = new LinkedHashMap<>();
             item.put("id", node.getId());
             item.put("parent", node.getParentId() == null || node.getParentId() == 0 ? "#" : String.valueOf(node.getParentId()));
             item.put("text", node.getDocName());
             item.put("identify", node.getIdentify());
             item.put("version", 0);
-            Map<String, Object> state = new java.util.LinkedHashMap<>();
+            Map<String, Object> state = new LinkedHashMap<>();
             state.put("opened", node.getIsOpen() != null && node.getIsOpen() == 1);
             item.put("state", state);
-            Map<String, Object> aAttr = new java.util.LinkedHashMap<>();
+            Map<String, Object> aAttr = new LinkedHashMap<>();
             aAttr.put("is_open", node.getIsOpen() != null && node.getIsOpen() == 1);
             aAttr.put("disabled", node.getIsOpen() != null && node.getIsOpen() == 2);
             item.put("a_attr", aAttr);

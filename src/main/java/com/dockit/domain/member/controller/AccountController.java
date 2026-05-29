@@ -3,7 +3,6 @@ package com.dockit.domain.member.controller;
 import com.dockit.common.constant.DocKitConst;
 import com.dockit.common.exception.BusinessException;
 import com.dockit.common.result.R;
-import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.member.service.MemberService;
 import com.dockit.domain.system.service.OptionService;
 import com.dockit.infra.captcha.CaptchaService;

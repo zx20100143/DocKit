@@ -1,11 +1,10 @@
 package com.dockit.domain.manager.controller;
 
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
-import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.dockit.common.result.R;
 import com.dockit.domain.attachment.entity.Attachment;
 import com.dockit.domain.attachment.service.AttachmentService;
-import com.dockit.domain.blog.service.BlogService;
 import com.dockit.domain.book.entity.Book;
 import com.dockit.domain.book.service.BookService;
 import com.dockit.domain.document.service.DocumentService;
@@ -43,7 +42,6 @@ public class ManagerController {
     private final MemberService memberService;
     private final BookService bookService;
     private final DocumentService documentService;
-    private final BlogService blogService;
     private final OptionService optionService;
     private final TeamService teamService;
     private final ItemsetService itemsetService;
@@ -370,8 +368,8 @@ public class ManagerController {
         List<TeamMember> existing = teamService.getTeamMembers(id);
         List<Long> existingIds = existing.stream().map(TeamMember::getMemberId).toList();
 
-        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Member> qw =
-                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Member>()
+        QueryWrapper<Member> qw =
+                new QueryWrapper<Member>()
                         .like(!q.isEmpty(), "account", q)
                         .last("LIMIT 20");
         if (!existingIds.isEmpty()) {
@@ -397,8 +395,8 @@ public class ManagerController {
         List<TeamBook> existing = teamService.getTeamBooks(id);
         List<Long> existingBookIds = existing.stream().map(TeamBook::getBookId).toList();
 
-        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Book> qw =
-                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Book>()
+        QueryWrapper<Book> qw =
+                new QueryWrapper<Book>()
                         .like(!q.isEmpty(), "book_name", q)
                         .last("LIMIT 20");
         if (!existingBookIds.isEmpty()) {

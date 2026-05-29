@@ -91,7 +91,7 @@ public class ItemsetServiceImpl extends ServiceImpl<ItemsetMapper, Itemset> impl
     }
 
     @Override
-    public java.util.List<java.util.Map<String, Object>> searchForSelect2(String q) {
+    public List<Map<String, Object>> searchForSelect2(String q) {
         LambdaQueryWrapper<Itemset> wrapper = new LambdaQueryWrapper<>();
         if (q != null && !q.isEmpty()) {
             wrapper.like(Itemset::getItemName, q);

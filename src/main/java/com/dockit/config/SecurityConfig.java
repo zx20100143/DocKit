@@ -1,7 +1,6 @@
 package com.dockit.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.dockit.common.enums.MemberRole;
 import com.dockit.common.result.R;
 import com.dockit.security.DocKitUserDetailsService;
 import jakarta.servlet.http.HttpServletResponse;
@@ -91,15 +90,12 @@ public class SecurityConfig {
                         HttpSessionRequestCache requestCache = new HttpSessionRequestCache();
                         SavedRequest savedRequest = requestCache.getRequest(request, response);
                         String savedUrl = savedRequest != null ? savedRequest.getRedirectUrl() : null;
+                        String urlParam = request.getParameter("url");
+                        String redirectUrl = urlParam != null && !urlParam.isEmpty() ? urlParam
+                                : savedUrl != null ? savedUrl : "/";
                         if (isAjax) {
-                            String urlParam = request.getParameter("url");
-                            String redirectUrl = urlParam != null && !urlParam.isEmpty() ? urlParam
-                                    : savedUrl != null ? savedUrl : "/";
                             writeJson(response, HttpServletResponse.SC_OK, R.ok(redirectUrl), objectMapper);
                         } else {
-                            String urlParam = request.getParameter("url");
-                            String redirectUrl = urlParam != null && !urlParam.isEmpty() ? urlParam
-                                    : savedUrl != null ? savedUrl : "/";
                             response.sendRedirect(redirectUrl);
                         }
                     })
