@@ -27,6 +27,9 @@ Thumbs.db
 # Uploads (runtime data, not source)
 uploads/docs/
 
+# SQLite lite 模式运行时数据目录（不纳入版本控制）
+data/
+
 # Spring Boot
 *.jar
 *.war
