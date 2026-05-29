@@ -11,6 +11,7 @@ import com.dockit.domain.document.entity.DocumentHistory;
 import com.dockit.domain.document.service.DocumentService;
 import com.dockit.domain.document.vo.DocumentTreeVO;
 import com.dockit.domain.member.service.MemberService;
+import com.dockit.infra.markdown.MarkdownService;
 import com.dockit.infra.storage.FileStorageService;
 import com.dockit.security.DocKitUserDetails;
 import lombok.RequiredArgsConstructor;
@@ -50,6 +51,7 @@ public class DocumentController {
     private final ObjectMapper objectMapper;
     private final AttachmentService attachmentService;
     private final DocKitProperties minDocProperties;
+    private final MarkdownService markdownService;
 
     /** GET /books/{identify} - 知识库首页（显示第一篇文档） */
     @GetMapping("/books/{identify}")
@@ -96,7 +98,7 @@ public class DocumentController {
             String prevLink2 = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + getPrevNextName(flat, prevPath) + "</a>";
             String nextLink2 = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + getPrevNextName(flat, nextPath) + "</a>";
             String wikiBottom2 = doc != null ? buildWikiBottom(doc) : "";
-            body = wikiBottom2 + "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>" + body;
+            body = wikiBottom2 + "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>" + markdownService.removeUnsafeTags(body);
             String docName = doc != null ? doc.getDocName() : "";
             int viewCount = doc != null && doc.getViewCount() != null ? doc.getViewCount() : 0;
             long docId2 = doc != null && doc.getId() != null ? doc.getId() : 0;
@@ -178,7 +180,7 @@ public class DocumentController {
             String prevLink = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + prevName + "</a>";
             String nextLink = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + nextName + "</a>";
             String wikiBottom = buildWikiBottom(doc);
-            fullContent = wikiBottom + "<div class='wiki-bottom-left'>上一篇：" + prevLink + "<br/>下一篇：" + nextLink + "<br/></div>" + rawContent;
+            fullContent = wikiBottom + "<div class='wiki-bottom-left'>上一篇：" + prevLink + "<br/>下一篇：" + nextLink + "<br/></div>" + markdownService.removeUnsafeTags(rawContent);
         }
 
         model.addAttribute("book", book);

@@ -266,7 +266,8 @@
         });
         initSplitter();
         // 初始渲染数学公式（服务端渲染的内容）
-        if(window.renderMathInElement) renderMathInElement(document.getElementById('articleBody'), {
+        var articleBodyEl = document.getElementById('articleBody');
+        if(window.renderMathInElement && articleBodyEl) renderMathInElement(articleBodyEl, {
             delimiters: [
                 {left: '$$', right: '$$', display: true},
                 {left: '$', right: '$', display: false}

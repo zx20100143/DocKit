@@ -20,6 +20,8 @@ import com.dockit.domain.document.vo.DocumentTreeVO;
 import com.dockit.domain.member.entity.Member;
 import com.dockit.domain.member.mapper.MemberMapper;
 import com.dockit.infra.markdown.MarkdownService;
+import org.jsoup.Jsoup;
+import org.jsoup.safety.Safelist;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Async;
@@ -99,7 +101,9 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
 
         if (StringUtils.hasText(docName)) doc.setDocName(docName);
         doc.setMarkdown(markdown != null ? markdown : "");
-        doc.setContent(content != null ? content : "");
+        // 对 HTML 内容进行净化，防止 XSS 攻击
+        String safeContent = sanitizeHtml(content);
+        doc.setContent(safeContent);
         if (StringUtils.hasText(markdownTheme)) doc.setMarkdownTheme(markdownTheme);
         doc.setAuthorId(memberId);
         doc.setModifyAt(memberId != null ? memberId.intValue() : 0);
@@ -231,5 +235,27 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
         if (role == null || role > maxRole) {
             throw new BusinessException(ResultCode.BOOK_ACCESS_DENIED);
         }
+    }
+
+    /**
+     * 对富文本 HTML 内容进行净化，去除 script、on* 事件等危险元素，防止 XSS
+     */
+    private String sanitizeHtml(String html) {
+        if (html == null || html.isEmpty()) return "";
+        Safelist safelist = Safelist.relaxed()
+                .addTags("figure", "figcaption", "video", "audio", "source",
+                         "mark", "del", "ins", "abbr", "details", "summary",
+                         "caption", "col", "colgroup", "tfoot")
+                .addAttributes(":all", "class", "style", "id", "align", "data-lang")
+                .addAttributes("a", "target", "rel")
+                .addAttributes("img", "width", "height", "loading")
+                .addAttributes("video", "controls", "width", "height")
+                .addAttributes("audio", "controls")
+                .addAttributes("source", "src", "type")
+                .addAttributes("col", "span", "width")
+                .addAttributes("colgroup", "span")
+                .preserveRelativeLinks(true);
+        return Jsoup.clean(html, "", safelist,
+                new org.jsoup.nodes.Document.OutputSettings().prettyPrint(false));
     }
 }

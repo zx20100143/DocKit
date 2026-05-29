@@ -41,17 +41,39 @@ public class MarkdownService {
     }
 
     /**
-     * 将 Markdown 文本渲染为 HTML
+     * 将 Markdown 文本渲染为 HTML，并去除危险的脚本标签，防止 XSS
      */
     public String render(String markdown) {
         if (markdown == null || markdown.isEmpty()) return "";
         try {
             Node document = parser.parse(markdown);
-            return renderer.render(document);
+            String html = renderer.render(document);
+            // 去除 script/iframe/object/embed 等危险标签及 on* 事件属性
+            return removeUnsafeTags(html);
         } catch (Exception e) {
             log.error("[Markdown渲染失败]", e);
             return markdown;
         }
+    }
+
+    /**
+     * 去除 HTML 中的危险脚本标签和内联事件属性，保留其余 HTML 结构
+     */
+    public String removeUnsafeTags(String html) {
+        if (html == null || html.isEmpty()) return "";
+        org.jsoup.nodes.Document doc = Jsoup.parseBodyFragment(html);
+        doc.select("script, iframe, object, embed, form, base").remove();
+        doc.select("*").forEach(el -> {
+            List<String> toRemove = new java.util.ArrayList<>();
+            el.attributes().forEach(attr -> {
+                String key = attr.getKey().toLowerCase();
+                if (key.startsWith("on") || key.equals("src") && el.tagName().equals("script")) {
+                    toRemove.add(attr.getKey());
+                }
+            });
+            toRemove.forEach(el::removeAttr);
+        });
+        return doc.body().html();
     }
 
     /**
