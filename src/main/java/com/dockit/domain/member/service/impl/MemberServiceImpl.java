@@ -12,7 +12,8 @@ import com.dockit.domain.member.mapper.MemberMapper;
 import com.dockit.domain.member.service.MemberService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.cache.Cache;
+import org.springframework.cache.CacheManager;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +21,6 @@ import org.springframework.util.StringUtils;
 
 import java.time.LocalDateTime;
 import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 @Slf4j
 @Service
@@ -28,9 +28,11 @@ import java.util.concurrent.TimeUnit;
 public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> implements MemberService {
 
     private final PasswordEncoder passwordEncoder;
-    private final RedisTemplate<String, Object> redisTemplate;
+    // 使用 Spring Cache 抽象，同时封装了 Redis（生产）和 Caffeine（lite 单机）
+    private final CacheManager cacheManager;
 
     private static final String PWD_RESET_PREFIX = "pwd:reset:";
+    private static final String PWD_RESET_CACHE  = "pwdReset";
 
     @Override
     public Member login(String accountOrEmail, String password) {
@@ -165,17 +167,18 @@ public class MemberServiceImpl extends ServiceImpl<MemberMapper, Member> impleme
         Member member = findByEmail(email);
         if (member == null) throw new BusinessException(ResultCode.USER_NOT_FOUND);
         String token = UUID.randomUUID().toString().replace("-", "");
-        redisTemplate.opsForValue().set(PWD_RESET_PREFIX + token, member.getId(),
-                DocKitConst.PASSWORD_RESET_EXPIRE_HOURS, TimeUnit.HOURS);
+        Cache cache = cacheManager.getCache(PWD_RESET_CACHE);
+        if (cache != null) cache.put(PWD_RESET_PREFIX + token, member.getId());
         log.info("[密码重置] email={}, token={}", email, token);
         // 实际邮件发送由 MailService 完成，这里只存 token
     }
 
     @Override
     public void resetPasswordByToken(String token, String newPassword) {
-        Object memberId = redisTemplate.opsForValue().get(PWD_RESET_PREFIX + token);
-        if (memberId == null) throw new BusinessException("重置链接已过期或无效");
-        resetPassword(Long.parseLong(memberId.toString()), newPassword);
-        redisTemplate.delete(PWD_RESET_PREFIX + token);
+        Cache cache = cacheManager.getCache(PWD_RESET_CACHE);
+        Cache.ValueWrapper wrapper = cache != null ? cache.get(PWD_RESET_PREFIX + token) : null;
+        if (wrapper == null) throw new BusinessException("重置链接已过期或无效");
+        resetPassword(Long.parseLong(wrapper.get().toString()), newPassword);
+        cache.evict(PWD_RESET_PREFIX + token);
     }
 }

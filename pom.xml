@@ -92,6 +92,12 @@
             <scope>runtime</scope>
         </dependency>
 
+        <!-- SQLite（lite 单机模式，零外部依赖） -->
+        <dependency>
+            <groupId>org.xerial</groupId>
+            <artifactId>sqlite-jdbc</artifactId>
+            <version>3.45.3.0</version>
+        </dependency>
 
         <!-- ======================== Cache / Session ======================== -->
         <dependency>
@@ -105,6 +111,12 @@
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-cache</artifactId>
+        </dependency>
+
+        <!-- Caffeine 本地缓存（lite 单机模式） -->
+        <dependency>
+            <groupId>com.github.ben-manes.caffeine</groupId>
+            <artifactId>caffeine</artifactId>
         </dependency>
 
         <!-- ======================== Validation ======================== -->

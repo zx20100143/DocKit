@@ -1,0 +1,35 @@
+spring:
+  # lite 模式排除 Redis 相关自动配置，避免启动时尝试连接 Redis
+  # 注意：profile yml 的 exclude 会覆盖 application.yml，需把所有排除项都写在这里
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.data.redis.RedisAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisReactiveAutoConfiguration
+      - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
+      - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
+      - org.springframework.ai.autoconfigure.vectorstore.simple.SimpleVectorStoreAutoConfiguration
+
+  # 使用内置 HttpSession，不依赖 Redis
+  session:
+    store-type: none
+
+  # 使用 Caffeine 本地缓存，不依赖 Redis
+  cache:
+    type: caffeine
+    caffeine:
+      spec: maximumSize=500,expireAfterWrite=3600s
+
+  # 自动执行 SQLite 建表和初始化数据（CREATE TABLE IF NOT EXISTS + INSERT OR IGNORE，幂等）
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema-sqlite.sql
+      data-locations: classpath:db/data-init.sql
+
+server:
+  port: 8182
+
+logging:
+  level:
+    com.dockit: INFO
+    root: WARN
