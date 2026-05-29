@@ -255,6 +255,7 @@ public class DocumentController {
         model.addAttribute("doc", doc);
         model.addAttribute("role", role);
         model.addAttribute("documentJson", documentJson);
+        model.addAttribute("editor", book.getEditor() != null ? book.getEditor() : "markdown");
         return "document/edit";
     }
 
