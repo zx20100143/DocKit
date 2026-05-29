@@ -71,8 +71,8 @@ public class CommentServiceImpl extends ServiceImpl<CommentMapper, Comment> impl
 
     @Override
     public IPage<Comment> listAll(int page, int size) {
-        return this.page(new com.baomidou.mybatisplus.extension.plugins.pagination.Page<>(page, size),
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Comment>()
+        return this.page(new Page<>(page, size),
+                new LambdaQueryWrapper<Comment>()
                         .orderByDesc(Comment::getCommentDate));
     }
 }

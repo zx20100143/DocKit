@@ -1,6 +1,7 @@
 package com.dockit.domain.team.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.query.QueryWrapper;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
 import com.dockit.common.exception.BusinessException;
 import com.dockit.common.result.ResultCode;
@@ -127,7 +128,7 @@ public class TeamServiceImpl extends ServiceImpl<TeamMapper, Team> implements Te
     public List<TeamBook> getTeamBooks(Long teamId) {
         int tid = teamId.intValue();
         return teamBookMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<TeamBook>()
+                new QueryWrapper<TeamBook>()
                         .eq("team_id", tid));
     }
 
@@ -135,7 +136,7 @@ public class TeamServiceImpl extends ServiceImpl<TeamMapper, Team> implements Te
     public List<TeamBook> getBookTeams(Long bookId) {
         int bid = bookId.intValue();
         return teamBookMapper.selectList(
-                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<TeamBook>()
+                new QueryWrapper<TeamBook>()
                         .eq("book_id", bid));
     }
 
@@ -147,8 +148,8 @@ public class TeamServiceImpl extends ServiceImpl<TeamMapper, Team> implements Te
                 .map(tb -> tb.getTeamId() == null ? null : tb.getTeamId().intValue())
                 .filter(id -> id != null).toList();
 
-        com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Team> qw =
-                new com.baomidou.mybatisplus.core.conditions.query.QueryWrapper<Team>()
+        QueryWrapper<Team> qw =
+                new QueryWrapper<Team>()
                         .like(keyword != null && !keyword.isEmpty(), "team_name", keyword)
                         .last("LIMIT " + limit);
         if (!joinedIds.isEmpty()) {
