@@ -98,7 +98,7 @@ public class DocumentController {
             String prevLink2 = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + getPrevNextName(flat, prevPath) + "</a>";
             String nextLink2 = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + getPrevNextName(flat, nextPath) + "</a>";
             String wikiBottom2 = doc != null ? buildWikiBottom(doc) : "";
-            body = wikiBottom2 + "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>" + markdownService.removeUnsafeTags(body);
+            body = wikiBottom2 + markdownService.removeUnsafeTags(body) + "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>";
             String docName = doc != null ? doc.getDocName() : "";
             int viewCount = doc != null && doc.getViewCount() != null ? doc.getViewCount() : 0;
             long docId2 = doc != null && doc.getId() != null ? doc.getId() : 0;
@@ -152,7 +152,6 @@ public class DocumentController {
         Document doc = null;
         if (docIdentify != null) {
             doc = documentService.findByBookAndIdentify(book.getId(), docIdentify);
-            if (doc != null) documentService.incrementViewCount(doc.getId());
         }
         if (doc == null && !tree.isEmpty()) {
             // 展示第一篇文档
@@ -180,7 +179,7 @@ public class DocumentController {
             String prevLink = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + prevName + "</a>";
             String nextLink = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + nextName + "</a>";
             String wikiBottom = buildWikiBottom(doc);
-            fullContent = wikiBottom + "<div class='wiki-bottom-left'>上一篇：" + prevLink + "<br/>下一篇：" + nextLink + "<br/></div>" + markdownService.removeUnsafeTags(rawContent);
+            fullContent = wikiBottom + markdownService.removeUnsafeTags(rawContent) + "<div class='wiki-bottom-left'>上一篇：" + prevLink + "<br/>下一篇：" + nextLink + "<br/></div>";
         }
 
         model.addAttribute("book", book);
