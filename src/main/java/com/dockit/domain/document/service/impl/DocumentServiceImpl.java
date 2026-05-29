@@ -29,7 +29,9 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
+import java.time.LocalDateTime;
 import java.util.*;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 
 @Slf4j
 @Service
@@ -61,12 +63,12 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
         doc.setRelease("");
         doc.setIsOpen(0); // 默认折叠，与 Go 版保持一致
         doc.setAuthorId(memberId);
-        doc.setCreateTime(java.time.LocalDateTime.now());
-        doc.setModifyTime(java.time.LocalDateTime.now());
+        doc.setCreateTime(LocalDateTime.now());
+        doc.setModifyTime(LocalDateTime.now());
         doc.setVersion(System.currentTimeMillis());
         this.save(doc);
         // 更新知识库文档数
-        bookMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Book>()
+        bookMapper.update(null, new LambdaUpdateWrapper<Book>()
                 .eq(Book::getBookId, bookId).setSql("doc_count = doc_count + 1"));
         return doc;
     }
@@ -134,7 +136,7 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
                 .eq(DocumentHistory::getDocumentId, docId));
         commentMapper.delete(new LambdaQueryWrapper<Comment>()
                 .eq(Comment::getDocumentId, docId));
-        bookMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Book>()
+        bookMapper.update(null, new LambdaUpdateWrapper<Book>()
                 .eq(Book::getBookId, bookId).setSql("doc_count = doc_count - 1"));
     }
 
@@ -216,13 +218,13 @@ public class DocumentServiceImpl extends ServiceImpl<DocumentMapper, Document> i
 
     @Override
     public void incrementViewCount(Long docId) {
-        baseMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Document>()
+        baseMapper.update(null, new LambdaUpdateWrapper<Document>()
                 .eq(Document::getDocumentId, docId).setSql("view_count = view_count + 1"));
     }
 
     @Override
     public List<Document> searchInBook(Long bookId, String keyword) {
-        return this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Document>()
+        return this.list(new LambdaQueryWrapper<Document>()
                 .eq(Document::getBookId, bookId)
                 .and(w -> w.like(Document::getDocumentName, keyword)
                         .or().like(Document::getMarkdown, keyword))

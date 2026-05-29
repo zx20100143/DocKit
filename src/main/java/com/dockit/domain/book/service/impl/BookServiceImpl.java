@@ -1,6 +1,7 @@
 package com.dockit.domain.book.service.impl;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -104,7 +105,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
         blankDoc.setModifyTime(LocalDateTime.now());
         blankDoc.setVersion(System.currentTimeMillis());
         documentMapper.insert(blankDoc);
-        this.baseMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Book>()
+        this.baseMapper.update(null, new LambdaUpdateWrapper<Book>()
                 .eq(Book::getBookId, book.getId().intValue()).setSql("doc_count = doc_count + 1"));
 
         return book;
@@ -304,7 +305,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     @Override
     public void enrichBook(Book book) {
         if (book == null) return;
-        enrichBookOwnerNames(java.util.List.of(book));
+        enrichBookOwnerNames(List.of(book));
     }
 
     /** 批量填充书籍的创建者账号 */
@@ -416,57 +417,57 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
     }
 
     @Override
-    public java.util.List<Book> listByItemset(Long itemsetId, Long memberId) {
-        java.util.List<Book> allBooks = this.list(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
+    public List<Book> listByItemset(Long itemsetId, Long memberId) {
+        List<Book> allBooks = this.list(new LambdaQueryWrapper<Book>()
                 .eq(Book::getItemId, itemsetId)
                 .eq(Book::getStatus, 0)
                 .orderByDesc(Book::getCreateTime));
-        java.util.List<Book> books;
+        List<Book> books;
         if (memberId != null && memberId > 0) {
             // 已登录：公开知识库 + 用户有权限的私有知识库
             final Long uid = memberId;
             books = allBooks.stream().filter(b -> b.getPrivatelyOwned() == 0
-                    || bookMemberMapper.findRole(b.getId(), uid) != null).collect(java.util.stream.Collectors.toList());
+                    || bookMemberMapper.findRole(b.getId(), uid) != null).collect(Collectors.toList());
         } else {
             // 未登录：只显示公开知识库
-            books = allBooks.stream().filter(b -> b.getPrivatelyOwned() == 0).collect(java.util.stream.Collectors.toList());
+            books = allBooks.stream().filter(b -> b.getPrivatelyOwned() == 0).collect(Collectors.toList());
         }
         enrichBookOwnerNames(books);
         return books;
     }
 
     @Override
-    @org.springframework.transaction.annotation.Transactional(rollbackFor = Exception.class)
+    @Transactional(rollbackFor = Exception.class)
     public void transferBook(Long memberId, String identify, String targetAccount) {
-        Book book = this.getOne(new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<Book>()
+        Book book = this.getOne(new LambdaQueryWrapper<Book>()
                 .eq(Book::getIdentify, identify));
-        if (book == null) throw new com.dockit.common.exception.BusinessException(com.dockit.common.result.ResultCode.NOT_FOUND);
+        if (book == null) throw new BusinessException(ResultCode.NOT_FOUND);
         // 验证当前用户是创建者
-        com.dockit.domain.member.entity.Member currentMember = memberMapper.selectById(memberId);
-        if (currentMember == null) throw new com.dockit.common.exception.BusinessException(com.dockit.common.result.ResultCode.FORBIDDEN);
+        Member currentMember = memberMapper.selectById(memberId);
+        if (currentMember == null) throw new BusinessException(ResultCode.FORBIDDEN);
         // 查找目标用户
-        com.dockit.domain.member.entity.Member target = memberMapper.selectOne(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.dockit.domain.member.entity.Member>()
-                        .eq(com.dockit.domain.member.entity.Member::getAccount, targetAccount));
-        if (target == null) throw new com.dockit.common.exception.BusinessException("用户不存在");
+        Member target = memberMapper.selectOne(
+                new LambdaQueryWrapper<Member>()
+                        .eq(Member::getAccount, targetAccount));
+        if (target == null) throw new BusinessException("用户不存在");
         // 修改书的memberId
         book.setMemberId(target.getId().intValue());
         this.updateById(book);
         // 更新关系：原创建者变为管理员，新创建者升为创建者
-        bookMemberMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<com.dockit.domain.book.entity.BookMember>()
-                .eq(com.dockit.domain.book.entity.BookMember::getBookId, book.getId())
-                .eq(com.dockit.domain.book.entity.BookMember::getMemberId, memberId)
-                .set(com.dockit.domain.book.entity.BookMember::getRoleId, 1));
+        bookMemberMapper.update(null, new LambdaUpdateWrapper<BookMember>()
+                .eq(BookMember::getBookId, book.getId())
+                .eq(BookMember::getMemberId, memberId)
+                .set(BookMember::getRoleId, 1));
         // 目标用户已经是成员则升级，否则新增
-        com.dockit.domain.book.entity.BookMember existing = bookMemberMapper.selectOne(
-                new com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper<com.dockit.domain.book.entity.BookMember>()
-                        .eq(com.dockit.domain.book.entity.BookMember::getBookId, book.getId())
-                        .eq(com.dockit.domain.book.entity.BookMember::getMemberId, target.getId()));
+        BookMember existing = bookMemberMapper.selectOne(
+                new LambdaQueryWrapper<BookMember>()
+                        .eq(BookMember::getBookId, book.getId())
+                        .eq(BookMember::getMemberId, target.getId()));
         if (existing != null) {
             existing.setRoleId(0);
             bookMemberMapper.updateById(existing);
         } else {
-            com.dockit.domain.book.entity.BookMember bm = new com.dockit.domain.book.entity.BookMember();
+            BookMember bm = new BookMember();
             bm.setBookId(book.getId());
             bm.setMemberId(target.getId());
             bm.setRoleId(0);
@@ -580,7 +581,7 @@ public class BookServiceImpl extends ServiceImpl<BookMapper, Book> implements Bo
                 documentMapper.insert(doc);
 
                 // 更新书籍文档数
-                this.baseMapper.update(null, new com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper<Book>()
+                this.baseMapper.update(null, new LambdaUpdateWrapper<Book>()
                         .eq(Book::getBookId, bookId.intValue()).setSql("doc_count = doc_count + 1"));
                 zis.closeEntry();
             }
