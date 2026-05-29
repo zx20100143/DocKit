@@ -80,46 +80,48 @@ public class DocumentController {
             }
             Document doc = documentService.findByBookAndIdentify(book.getId(), docIdentify);
             if (doc != null) documentService.incrementViewCount(doc.getId());
-            // 计算上下篇
             List<DocumentTreeVO> tree = documentService.getDocumentTree(book.getId());
             List<DocumentTreeVO> flat = new java.util.ArrayList<>();
             flattenTree(tree, flat);
-            String prevPath = "", nextPath = "";
-            if (doc != null) {
-                for (int i = 0; i < flat.size(); i++) {
-                    if (doc.getIdentify().equals(flat.get(i).getIdentify())) {
-                        if (i > 0) prevPath = flat.get(i-1).getIdentify();
-                        if (i < flat.size()-1) nextPath = flat.get(i+1).getIdentify();
-                        break;
-                    }
-                }
-            }
-            String body = doc != null ? (doc.getRelease() != null ? doc.getRelease() : (doc.getContent() != null ? doc.getContent() : "")) : "";
-            String prevLink2 = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + getPrevNextName(flat, prevPath) + "</a>";
-            String nextLink2 = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + getPrevNextName(flat, nextPath) + "</a>";
+            int idx = doc != null ? findDocIndex(flat, doc.getIdentify()) : -1;
+            String prevName = idx > 0 ? flat.get(idx - 1).getDocName() : "";
+            String prevPath = idx > 0 ? flat.get(idx - 1).getIdentify() : "";
+            String nextName = idx >= 0 && idx < flat.size() - 1 ? flat.get(idx + 1).getDocName() : "";
+            String nextPath = idx >= 0 && idx < flat.size() - 1 ? flat.get(idx + 1).getIdentify() : "";
+            String prevLink2 = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + prevName + "</a>";
+            String nextLink2 = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + nextName + "</a>";
+            String body = getRawContent(doc);
             String wikiBottom2 = doc != null ? buildWikiBottom(doc) : "";
             body = wikiBottom2 + markdownService.removeUnsafeTags(body) + "<div class='wiki-bottom-left'>上一篇：" + prevLink2 + "<br/>下一篇：" + nextLink2 + "<br/></div>";
-            String docName = doc != null ? doc.getDocName() : "";
-            int viewCount = doc != null && doc.getViewCount() != null ? doc.getViewCount() : 0;
-            long docId2 = doc != null && doc.getId() != null ? doc.getId() : 0;
-            long bookId2 = book.getId() != null ? book.getId() : 0;
-            String commentStatus = book.getCommentStatus() != null ? book.getCommentStatus() : "closed";
+            Map<String, Object> data = new java.util.LinkedHashMap<>();
+            data.put("body", body);
+            data.put("docName", doc != null ? doc.getDocName() : "");
+            data.put("doc_title", doc != null ? doc.getDocName() : "");
+            data.put("view_count", doc != null && doc.getViewCount() != null ? doc.getViewCount() : 0);
+            data.put("doc_id", doc != null && doc.getId() != null ? doc.getId() : 0L);
+            data.put("book_id", book.getId() != null ? book.getId() : 0L);
+            data.put("comment_status", book.getCommentStatus() != null ? book.getCommentStatus() : "closed");
+            Map<String, Object> resp = new java.util.LinkedHashMap<>();
+            resp.put("errcode", 0);
+            resp.put("data", data);
             response.setContentType("application/json;charset=UTF-8");
-            response.getWriter().write("{\"errcode\":0,\"data\":{\"body\":" + escapeJson(body) + ",\"docName\":" + escapeJson(docName) + ",\"doc_title\":" + escapeJson(docName) + ",\"view_count\":" + viewCount + ",\"doc_id\":" + docId2 + ",\"book_id\":" + bookId2 + ",\"comment_status\":" + escapeJson(commentStatus) + "}}");
+            response.getWriter().write(objectMapper.writeValueAsString(resp));
             return null;
         }
         return loadBookPage(identify, docIdentify, userDetails, model, request);
     }
 
-    private String getPrevNextName(List<DocumentTreeVO> flat, String identify) {
-        for (DocumentTreeVO v : flat) { if (identify.equals(v.getIdentify())) return v.getDocName(); }
-        return "";
+    private String getRawContent(Document doc) {
+        if (doc == null) return "";
+        if (doc.getRelease() != null) return doc.getRelease();
+        return doc.getContent() != null ? doc.getContent() : "";
     }
 
-    private String escapeJson(String value) {
-        if (value == null) return "\"\"";
-        return "\"" + value.replace("\\", "\\\\").replace("\"", "\\\"")
-                .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t") + "\"";
+    private int findDocIndex(List<DocumentTreeVO> flat, String identify) {
+        for (int i = 0; i < flat.size(); i++) {
+            if (identify.equals(flat.get(i).getIdentify())) return i;
+        }
+        return -1;
     }
 
     private String loadBookPage(String identify, String docIdentify,
@@ -158,24 +160,17 @@ public class DocumentController {
             doc = documentService.getById(tree.get(0).getId());
         }
 
-        // 计算上一篇/下一篇
         List<DocumentTreeVO> flat = new java.util.ArrayList<>();
         flattenTree(tree, flat);
-        String prevName = "", prevPath = "", nextName = "", nextPath = "";
-        if (doc != null) {
-            String currentIdentify = doc.getIdentify();
-            for (int i = 0; i < flat.size(); i++) {
-                if (currentIdentify.equals(flat.get(i).getIdentify())) {
-                    if (i > 0) { prevName = flat.get(i-1).getDocName(); prevPath = flat.get(i-1).getIdentify(); }
-                    if (i < flat.size()-1) { nextName = flat.get(i+1).getDocName(); nextPath = flat.get(i+1).getIdentify(); }
-                    break;
-                }
-            }
-        }
+        int idx = doc != null ? findDocIndex(flat, doc.getIdentify()) : -1;
+        String prevName = idx > 0 ? flat.get(idx - 1).getDocName() : "";
+        String prevPath = idx > 0 ? flat.get(idx - 1).getIdentify() : "";
+        String nextName = idx >= 0 && idx < flat.size() - 1 ? flat.get(idx + 1).getDocName() : "";
+        String nextPath = idx >= 0 && idx < flat.size() - 1 ? flat.get(idx + 1).getIdentify() : "";
 
-        String rawContent = doc != null ? (doc.getRelease() != null ? doc.getRelease() : (doc.getContent() != null ? doc.getContent() : "")) : null;
         String fullContent = null;
-        if (rawContent != null) {
+        if (doc != null) {
+            String rawContent = getRawContent(doc);
             String prevLink = prevPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + prevPath + "'>" + prevName + "</a>";
             String nextLink = nextPath.isEmpty() ? "无" : "<a href='/books/" + identify + "/" + nextPath + "'>" + nextName + "</a>";
             String wikiBottom = buildWikiBottom(doc);
@@ -249,20 +244,17 @@ public class DocumentController {
         // 文档树 JSON 传给前端（与 Go 版 window.documentCategory 一致）
         List<DocumentTreeVO> tree = documentService.getDocumentTree(book.getId());
         String documentJson = "[]";
-        try { documentJson = objectMapper.writeValueAsString(flattenTree2(tree)); } catch (Exception ignored) {}
+        try {
+            List<Map<String, Object>> flatList = new java.util.ArrayList<>();
+            flattenForJstree(tree, flatList);
+            documentJson = objectMapper.writeValueAsString(flatList);
+        } catch (Exception ignored) {}
         model.addAttribute("book", book);
         model.addAttribute("doc", doc);
         model.addAttribute("role", role);
         model.addAttribute("documentJson", documentJson);
         model.addAttribute("editor", book.getEditor() != null ? book.getEditor() : "markdown");
         return "document/edit";
-    }
-
-    /** 将树形结构展平为 jstree 格式的节点列表 */
-    private List<Map<String, Object>> flattenTree2(List<DocumentTreeVO> tree) {
-        List<Map<String, Object>> result = new java.util.ArrayList<>();
-        flattenForJstree(tree, result);
-        return result;
     }
 
     private void flattenForJstree(List<DocumentTreeVO> nodes, List<Map<String, Object>> result) {
@@ -336,12 +328,11 @@ public class DocumentController {
     public R<Void> deleteDoc(@PathVariable String identify,
                              @AuthenticationPrincipal DocKitUserDetails userDetails,
                              @RequestParam(value = "doc_id", required = false) Long docId) {
-        Long id = docId;
         Book book = bookService.getByIdentify(identify);
         Long memberId = userDetails.getMember().getId();
         Integer role = bookService.getMemberRole(memberId, identify);
         if (role == null || role > 2) return R.fail("无权限");
-        documentService.deleteDocument(memberId, id, book.getId());
+        documentService.deleteDocument(memberId, docId, book.getId());
         return R.ok();
     }
 
