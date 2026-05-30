@@ -20,7 +20,32 @@ java -jar dockit-1.0.0.jar
 
 > **建议**：生产部署请及时修改默认密码。
 
-## 生产部署（MySQL + Redis）
+## Docker 部署
+
+### 单机模式（SQLite，一行启动）
+
+```bash
+docker run -d \
+  --name dockit \
+  -p 8182:8182 \
+  -v dockit-data:/app/data \
+  -v dockit-uploads:/app/uploads \
+  ghcr.io/xing4j/dockit:latest
+```
+
+### 生产模式（MySQL + Redis）
+
+```bash
+# 1. 下载配置文件
+curl -O https://raw.githubusercontent.com/xing4j/DocKit/main/docker-compose.yml
+curl -O https://raw.githubusercontent.com/xing4j/DocKit/main/.env.example
+cp .env.example .env
+# 2. 编辑 .env，修改数据库密码等敏感配置
+# 3. 启动
+docker compose up -d
+```
+
+## 手动部署（JAR + MySQL + Redis）
 
 ```bash
 java -jar dockit-1.0.0.jar --spring.profiles.active=prod \

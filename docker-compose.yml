@@ -1,0 +1,73 @@
+# DocKit Docker Compose 配置
+#
+# 用法：
+#   单机模式（无需此文件）：
+#     docker run -d -p 8182:8182 -v dockit-data:/app/data dockit
+#
+#   生产模式（MySQL + Redis）：
+#     docker compose up -d
+#
+# 环境变量可在 .env 文件中配置（复制 .env.example 修改后使用）
+
+services:
+  dockit:
+    build: .
+    image: dockit:latest
+    container_name: dockit
+    restart: unless-stopped
+    ports:
+      - "8182:8182"
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: ${DB_NAME:-dockit}
+      DB_USER: ${DB_USER:-dockit}
+      DB_PASS: ${DB_PASS:-changeme}
+      REDIS_HOST: redis
+      REDIS_PORT: 6379
+      REDIS_PASS: ${REDIS_PASS:-}
+    volumes:
+      - dockit-uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8182/login"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
+  mysql:
+    image: mysql:8.0
+    container_name: dockit-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass}
+      MYSQL_DATABASE: ${DB_NAME:-dockit}
+      MYSQL_USER: ${DB_USER:-dockit}
+      MYSQL_PASSWORD: ${DB_PASS:-changeme}
+    volumes:
+      - dockit-mysql:/var/lib/mysql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    container_name: dockit-redis
+    restart: unless-stopped
+    command: >
+      sh -c "if [ -n '${REDIS_PASS}' ]; then redis-server --requirepass '${REDIS_PASS}'; else redis-server; fi"
+    volumes:
+      - dockit-redis:/data
+
+volumes:
+  dockit-mysql:
+  dockit-redis:
+  dockit-uploads:
