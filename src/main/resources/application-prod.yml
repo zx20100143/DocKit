@@ -1,0 +1,19 @@
+spring:
+  thymeleaf:
+    cache: true
+  datasource:
+    url: jdbc:mysql://${DB_HOST}:${DB_PORT:3306}/${DB_NAME}?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=true
+    username: ${DB_USER}
+    password: ${DB_PASS}
+  data:
+    redis:
+      host: ${REDIS_HOST}
+      port: ${REDIS_PORT:6379}
+      password: ${REDIS_PASS}
+server:
+  tomcat:
+    max-threads: 400
+logging:
+  level:
+    root: WARN
+    com.dockit: INFO

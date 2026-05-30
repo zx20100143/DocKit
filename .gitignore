@@ -54,4 +54,3 @@ UPGRADE_ROADMAP.md
 
 # Env / secrets
 application-local.yml
-application-prod.yml
