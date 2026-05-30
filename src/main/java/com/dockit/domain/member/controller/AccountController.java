@@ -152,8 +152,9 @@ public class AccountController {
     public R<?> doFindPassword(@RequestParam @NotBlank String email,
                                @RequestParam(defaultValue = "") String code,
                                HttpServletRequest request) {
-        // 验证码校验
-        if (!captchaService.verify(request, code)) {
+        // 验证码校验（受系统配置控制）
+        boolean captchaEnabled = "true".equalsIgnoreCase(optionService.getValue("ENABLED_CAPTCHA", "false"));
+        if (captchaEnabled && !captchaService.verify(request, code)) {
             return R.fail("验证码错误或已过期");
         }
         try {
@@ -180,7 +181,8 @@ public class AccountController {
                                 @RequestParam @NotBlank String confirmPassword,
                                 @RequestParam(defaultValue = "") String code,
                                 HttpServletRequest request) {
-        if (!captchaService.verify(request, code)) {
+        boolean captchaEnabled = "true".equalsIgnoreCase(optionService.getValue("ENABLED_CAPTCHA", "false"));
+        if (captchaEnabled && !captchaService.verify(request, code)) {
             return R.fail("验证码错误或已过期");
         }
         if (!password.equals(confirmPassword)) {

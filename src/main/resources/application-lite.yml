@@ -8,6 +8,8 @@ spring:
       - org.springframework.boot.autoconfigure.data.redis.RedisRepositoriesAutoConfiguration
       - org.springframework.ai.autoconfigure.openai.OpenAiAutoConfiguration
       - org.springframework.ai.autoconfigure.vectorstore.simple.SimpleVectorStoreAutoConfiguration
+      # lite 模式由 LiteConfig 手动创建 SQLite DataSource，禁用 Spring 自动配置避免 MySQL driver 冲突
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
 
   # 使用内置 HttpSession，不依赖 Redis
   session:
@@ -18,14 +20,6 @@ spring:
     type: caffeine
     caffeine:
       spec: maximumSize=500,expireAfterWrite=3600s
-
-  # 自动执行 SQLite 建表和初始化数据（CREATE TABLE IF NOT EXISTS + INSERT OR IGNORE，幂等）
-  sql:
-    init:
-      mode: always
-      encoding: UTF-8
-      schema-locations: classpath:db/schema-sqlite.sql
-      data-locations: classpath:db/data-init.sql
 
 server:
   port: 8182

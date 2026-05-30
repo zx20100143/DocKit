@@ -8,6 +8,9 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Primary;
 import org.springframework.context.annotation.Profile;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.jdbc.datasource.init.DatabasePopulatorUtils;
+import org.springframework.jdbc.datasource.init.ResourceDatabasePopulator;
 
 import javax.sql.DataSource;
 import java.io.IOException;
@@ -18,7 +21,8 @@ import java.nio.file.Paths;
 /**
  * lite 单机模式专属配置：
  * - 自动创建 data 目录（SQLite JDBC 不会创建父目录）
- * - 提供 SQLite DataSource（覆盖 application-lite.yml 中的自动配置）
+ * - 提供 SQLite DataSource，并手动执行 schema/data 初始化
+ * - 排除 Spring DataSourceAutoConfiguration 避免 MySQL driver 冲突
  */
 @Slf4j
 @Configuration
@@ -44,6 +48,19 @@ public class LiteConfig {
         config.setMinimumIdle(1);
         config.setMaximumPoolSize(1);
         config.setConnectionTestQuery("SELECT 1");
-        return new HikariDataSource(config);
+        HikariDataSource ds = new HikariDataSource(config);
+
+        // 手动执行 schema（建表）和 data（初始数据）脚本
+        // 使用 continueOnError=false, setSeparator=";" 确保每条 DDL/DML 独立执行
+        ResourceDatabasePopulator populator = new ResourceDatabasePopulator();
+        populator.setIgnoreFailedDrops(true);
+        populator.setContinueOnError(false);
+        populator.setSqlScriptEncoding("UTF-8");
+        populator.addScript(new ClassPathResource("db/schema-sqlite.sql"));
+        populator.addScript(new ClassPathResource("db/data-init.sql"));
+        DatabasePopulatorUtils.execute(populator, ds);
+        log.info("[lite] schema/data 初始化完成");
+
+        return ds;
     }
 }
