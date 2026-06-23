@@ -80,6 +80,7 @@
                                 <div class="radio">
                                     <label class="radio-inline"><input type="radio" th:checked="${book.editor == 'markdown' or book.editor == null}" name="editor" value="markdown"/> Markdown 编辑器</label>
                                     <label class="radio-inline"><input type="radio" th:checked="${book.editor == 'cherry_markdown'}" name="editor" value="cherry_markdown"/> Markdown 编辑器(cherry)</label>
+                                    <label class="radio-inline"><input type="radio" th:checked="${book.editor == 'vditor'}" name="editor" value="vditor"/> Vditor 编辑器（所见即所得/Typora风格/分屏）</label>
                                     <label class="radio-inline"><input type="radio" th:checked="${book.editor == 'new_html'}" name="editor" value="new_html"/> Html 编辑器(Quill)</label>
                                     <label class="radio-inline"><input type="radio" th:checked="${book.editor == 'html'}" name="editor" value="html"/> Html 编辑器(wangEditor)</label>
                                     <label class="radio-inline"><input type="radio" th:checked="${book.editor == 'froala'}" name="editor" value="froala"/> Froala 编辑器</label>

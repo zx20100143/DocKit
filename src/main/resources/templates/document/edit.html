@@ -50,6 +50,7 @@
     <link href="/static/jstree/3.3.4/themes/default/style.min.css" rel="stylesheet">
     <link href="/static/editor.md/css/editormd.css" rel="stylesheet">
     <link th:if="${editor == 'cherry_markdown'}" href="/static/cherry/cherry-markdown.css" rel="stylesheet">
+    <link th:if="${editor == 'vditor'}" href="/static/vditor/vditor.min.css" rel="stylesheet">
     <link href="/static/css/jstree.css" rel="stylesheet">
     <link href="/static/webuploader/webuploader.css" rel="stylesheet">
     <link href="/static/css/markdown.css" rel="stylesheet">
@@ -61,7 +62,7 @@
 <body>
 
 <div class="m-manual manual-editor">
-    <div class="manual-head" id="editormd-tools" style="min-width: 1200px; position:absolute;">
+    <div class="manual-head" id="editormd-tools" th:unless="${editor == 'vditor'}" style="min-width: 1200px; position:absolute;">
         <div class="editormd-group">
             <a href="javascript:" onclick="self.location=document.referrer;" data-toggle="tooltip" data-title="返回"><i class="fa fa-chevron-left" aria-hidden="true"></i></a>
         </div>
@@ -127,9 +128,10 @@
             <div class="manual-tree" id="sidebar"></div>
         </div>
         <div class="manual-editor-container" id="manualEditorContainer" style="min-width: 920px;">
-            <div class="manual-editormd">
+            <div class="manual-editormd" th:unless="${editor == 'vditor'}">
                 <div id="docEditor" class="manual-editormd-active"></div>
             </div>
+            <div id="vditorEditor" th:if="${editor == 'vditor'}" style="height:100%"></div>
             <div class="manual-editor-status">
                 <div id="attachInfo" class="item">0 附件</div>
             </div>
@@ -465,15 +467,17 @@ POST /api/example
 <script src="/static/bootstrap/js/bootstrap.min.js"></script>
 <script src="/static/webuploader/webuploader.min.js" type="text/javascript"></script>
 <script src="/static/jstree/3.3.4/jstree.min.js" type="text/javascript"></script>
-<script src="/static/editor.md/editormd.js" th:if="${editor != 'cherry_markdown'}" type="text/javascript"></script>
+<script src="/static/editor.md/editormd.js" th:if="${editor != 'cherry_markdown' and editor != 'vditor'}" type="text/javascript"></script>
 <script src="/static/layer/layer.js" type="text/javascript"></script>
 <script src="/static/js/jquery.form.js" type="text/javascript"></script>
 <script src="/static/js/array.js" type="text/javascript"></script>
 <script src="/static/js/editor.js" type="text/javascript"></script>
 <script th:if="${editor == 'cherry_markdown'}" src="/static/cherry/cherry-markdown.js" type="text/javascript"></script>
 <script th:if="${editor == 'cherry_markdown'}" src="/static/js/cherry_markdown.js" type="text/javascript"></script>
-<script th:unless="${editor == 'cherry_markdown'}" src="/static/table-editor/dist/index.js" type="text/javascript"></script>
-<script th:unless="${editor == 'cherry_markdown'}" src="/static/js/markdown.js" type="text/javascript"></script>
+    <script th:if="${editor == 'vditor'}" src="/static/vditor/vditor.min.js" type="text/javascript"></script>
+    <script th:if="${editor == 'vditor'}" src="/static/js/vditor.js" type="text/javascript"></script>
+<script th:unless="${editor == 'cherry_markdown' or editor == 'vditor'}" src="/static/table-editor/dist/index.js" type="text/javascript"></script>
+<script th:unless="${editor == 'cherry_markdown' or editor == 'vditor'}" src="/static/js/markdown.js" type="text/javascript"></script>
 <script src="/static/js/custom-elements-builtin-0.6.5.min.js" type="text/javascript"></script>
 <script src="/static/js/x-frame-bypass-1.0.2.js" type="text/javascript"></script>
 <script src="/static/mammoth/mammoth.browser.js" type="text/javascript"></script>
